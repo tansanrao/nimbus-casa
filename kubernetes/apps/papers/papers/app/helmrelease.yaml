@@ -47,7 +47,7 @@ spec:
           app:
             image:
               repository: registry.twicecooked.software/twicecooked-software/papers/frontend
-              tag: 0.17.0@sha256:5f32eea91b184858b1247e805e0e7befdcc40c03a43dcc078c8c15bb08644a76
+              tag: 0.24.0@sha256:dbb9b735ce6a6548f7b9ba0fb877f94be8686bba5ca64cfcddaa8007df0435c6
             env:
               # nginx does not apply search domains, so this must be fully qualified.
               API_PROXY_TARGET: http://papers-backend.papers.svc.cluster.local:8080
@@ -88,7 +88,7 @@ spec:
           app:
             image: &backendImage
               repository: registry.twicecooked.software/twicecooked-software/papers/backend
-              tag: 0.17.0@sha256:d7bbecbd1e83dc7da9e3edc1095abed713a539bb11695b6e7f8ffa25eb6ef015
+              tag: 0.24.0@sha256:30ca0abe16483797855950af95771c81c8f17faf14913652d761cdd76397f6c9
             args: [serve, --hostname, 0.0.0.0, --port, "8080"]
             env:
               <<: &appEnv
@@ -195,7 +195,7 @@ spec:
           app:
             image:
               repository: registry.twicecooked.software/twicecooked-software/papers/cite
-              tag: 0.17.0@sha256:c227769675f25f67b25e22f8cc0a4f7d8dd881b242fb449bfc717b510bd1dcbe
+              tag: 0.24.0@sha256:6566487ca146eedd7501de1bdb3d6b8cd956dbd2888562896f2fe4f6870df9a8
             probes:
               liveness: &citeProbe
                 enabled: true
@@ -227,7 +227,7 @@ spec:
           app:
             image:
               repository: registry.twicecooked.software/twicecooked-software/papers/pdftext
-              tag: 0.17.0@sha256:f5b0e11983d70604c199f8eb1541d70f9a9e47219bb7f4861958e83ef264b8bc
+              tag: 0.24.0@sha256:9fd41566bd1e75b7ea4d281d43a247742896d4a2aef1b588d69196d8fc2423d3
             probes:
               liveness: &pdftextProbe
                 enabled: true
