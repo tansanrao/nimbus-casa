@@ -27,10 +27,14 @@ spec:
               tag: 9.0.0
             env:
               TZ: America/New_York
+              # v9 images point the CLI at a long-running server in the container.
+              # Unset, `recyclarr sync` starts a temporary server and exits when done.
+              RECYCLARR_SERVER_URL: ""
             envFrom:
               - secretRef:
                   name: recyclarr-secret
             args:
+              - recyclarr
               - sync
             securityContext:
               allowPrivilegeEscalation: false
@@ -43,7 +47,7 @@ spec:
                 cpu: 10m
                 memory: 64Mi
               limits:
-                memory: 128Mi
+                memory: 512Mi
         pod:
           securityContext:
             runAsUser: 1001
@@ -67,6 +71,10 @@ spec:
           - path: /config/recyclarr.yml
             subPath: recyclarr.yml
             readOnly: true
+      tmp:
+        type: emptyDir
+        globalMounts:
+          - path: /tmp
     defaultPodOptions:
       dnsConfig:
         options:
