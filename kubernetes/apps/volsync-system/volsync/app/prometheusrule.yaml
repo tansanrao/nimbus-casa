@@ -28,11 +28,27 @@ spec:
             severity: critical
 
         - alert: VolSyncSourceNeverSynced
+          # Sources run hourly. Persisted status survives controller restarts;
+          # the controller's sync-duration counter does not.
           expr: |
-            volsync_sync_duration_seconds_count{role="source"} == 0
+            (max by (obj_namespace, obj_name) (kube_customresource_volsync_source_last_sync_timestamp_seconds) == 0)
+            and on (obj_namespace, obj_name)
+            (time() - max by (obj_namespace, obj_name) (kube_customresource_volsync_source_created_timestamp_seconds) > 7200)
           annotations:
             summary: >
-              {{ $labels.obj_namespace }}/{{ $labels.obj_name }} has never completed a VolSync backup
-          for: 30m
+              {{ $labels.obj_namespace }}/{{ $labels.obj_name }} has no successful VolSync backup more than two hours after creation
+          for: 5m
+          labels:
+            severity: critical
+
+        - alert: VolSyncSourceBackupOverdue
+          expr: |
+            (time() - max by (obj_namespace, obj_name) (kube_customresource_volsync_source_last_sync_timestamp_seconds) > 7200)
+            and on (obj_namespace, obj_name)
+            (max by (obj_namespace, obj_name) (kube_customresource_volsync_source_last_sync_timestamp_seconds) > 0)
+          annotations:
+            summary: >
+              {{ $labels.obj_namespace }}/{{ $labels.obj_name }} has not completed a VolSync backup for over two hours
+          for: 5m
           labels:
             severity: critical

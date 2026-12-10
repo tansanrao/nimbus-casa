@@ -165,6 +165,9 @@ spec:
           - apiGroups: ["local.openebs.io"]
             resources: ["lvmnodes"]
             verbs: ["list", "watch"]
+          - apiGroups: ["volsync.backube"]
+            resources: ["replicationsources"]
+            verbs: ["list", "watch"]
       customResourceState:
         enabled: true
         config:
@@ -198,6 +201,27 @@ spec:
                           volume_group: [name]
                           thin_pool: [thinPools, "0", name]
                         valueFrom: [thinPools, "0", free]
+              - groupVersionKind:
+                  group: volsync.backube
+                  version: v1alpha1
+                  kind: ReplicationSource
+                labelsFromPath:
+                  obj_name: [metadata, name]
+                  obj_namespace: [metadata, namespace]
+                metrics:
+                  - name: volsync_source_created_timestamp_seconds
+                    help: Creation time of the VolSync source.
+                    each:
+                      type: Gauge
+                      gauge:
+                        path: [metadata, creationTimestamp]
+                  - name: volsync_source_last_sync_timestamp_seconds
+                    help: Last successful VolSync source sync, or zero before the first success.
+                    each:
+                      type: Gauge
+                      gauge:
+                        path: [status, lastSyncTime]
+                        nilIsZero: true
 
     grafana:
       enabled: false

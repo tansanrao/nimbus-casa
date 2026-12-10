@@ -1,0 +1,71 @@
+rule_files:
+  - volsync-rules.yaml
+evaluation_interval: 1m
+tests:
+  - name: Persisted backup history survives restarts and distinguishes missing from overdue backups
+    interval: 1m
+    input_series:
+      - series: 'up{job="volsync-metrics"}'
+        values: '1+0x160'
+      # This process-local counter resets and stays zero, despite a recent backup.
+      - series: 'volsync_sync_duration_seconds_count{role="source",obj_namespace="media",obj_name="healthy"}'
+        values: '7+0x29 0+0x130'
+      - series: 'kube_customresource_volsync_source_last_sync_timestamp_seconds{obj_namespace="media",obj_name="healthy",pod="ksm-before"}'
+        values: '3600+0x89 stale'
+      - series: 'kube_customresource_volsync_source_last_sync_timestamp_seconds{obj_namespace="media",obj_name="healthy",pod="ksm-after"}'
+        values: '_x89 3600+0x70'
+      - series: 'kube_customresource_volsync_source_created_timestamp_seconds{obj_namespace="media",obj_name="healthy"}'
+        values: '0+0x160'
+      # Same object name in two namespaces must not merge backup histories.
+      - series: 'kube_customresource_volsync_source_created_timestamp_seconds{obj_namespace="new",obj_name="app"}'
+        values: '0+0x160'
+      - series: 'kube_customresource_volsync_source_last_sync_timestamp_seconds{obj_namespace="new",obj_name="app"}'
+        values: '0+0x129 7800+0x30'
+      - series: 'kube_customresource_volsync_source_created_timestamp_seconds{obj_namespace="old",obj_name="app"}'
+        values: '0+0x160'
+      - series: 'kube_customresource_volsync_source_last_sync_timestamp_seconds{obj_namespace="old",obj_name="app"}'
+        values: '600+0x139 8400+0x20'
+    alert_rule_test:
+      # Counter has been zero for over 30 minutes, but persisted history is healthy.
+      - eval_time: 90m
+        alertname: VolSyncSourceNeverSynced
+        exp_alerts: []
+      - eval_time: 120m
+        alertname: VolSyncSourceNeverSynced
+        exp_alerts: []
+      - eval_time: 125m
+        alertname: VolSyncSourceNeverSynced
+        exp_alerts: []
+      - eval_time: 126m
+        alertname: VolSyncSourceNeverSynced
+        exp_alerts:
+          - exp_labels:
+              obj_namespace: new
+              obj_name: app
+              severity: critical
+            exp_annotations:
+              summary: "new/app has no successful VolSync backup more than two hours after creation\n"
+      - eval_time: 126m
+        alertname: VolSyncSourceBackupOverdue
+        exp_alerts: []
+      - eval_time: 130m
+        alertname: VolSyncSourceNeverSynced
+        exp_alerts: []
+      - eval_time: 130m
+        alertname: VolSyncSourceBackupOverdue
+        exp_alerts: []
+      - eval_time: 135m
+        alertname: VolSyncSourceBackupOverdue
+        exp_alerts: []
+      - eval_time: 136m
+        alertname: VolSyncSourceBackupOverdue
+        exp_alerts:
+          - exp_labels:
+              obj_namespace: old
+              obj_name: app
+              severity: critical
+            exp_annotations:
+              summary: "old/app has not completed a VolSync backup for over two hours\n"
+      - eval_time: 140m
+        alertname: VolSyncSourceBackupOverdue
+        exp_alerts: []
