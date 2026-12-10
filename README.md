@@ -39,6 +39,16 @@ task opentofu:plan             # also: fmt, validate, apply
 task ansible:check             # also: inventory, syntax, apply
 ```
 
+Talos upgrades drain the node by default. For planned downtime on the single-node
+cluster, use `task talos:upgrade-node IP=10.10.40.40 DRAIN=false`. This skips
+eviction, which the single-instance PostgreSQL disruption budgets block, and
+reboots with the configured kubelet graceful shutdown period. Applications and
+the Kubernetes API will be unavailable during the reboot. Verify backups first
+and ensure the node is uncordoned; skipping drain does not undo a previous cordon.
+Afterward, verify the Talos version, node readiness, application readiness, and
+database WAL archiving. Preview the command without upgrading with
+`task --dry talos:upgrade-node IP=10.10.40.40 DRAIN=false`.
+
 Checks that need no cluster access:
 
 ```sh

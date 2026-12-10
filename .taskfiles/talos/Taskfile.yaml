@@ -32,12 +32,16 @@ tasks:
       - which talhelper talosctl yq
 
   upgrade-node:
-    desc: Upgrade Talos on a single node [IP=required]
+    desc: Upgrade Talos on a node [IP=required, DRAIN=false for single-node downtime]
     dir: '{{.TALOS_DIR}}'
     cmd: |
-      commands=$(talhelper gencommand upgrade --node {{.IP}} --extra-flags "--image='{{.TALOS_IMAGE}}:{{.TALOS_VERSION}}' --drain=true --drain-timeout=5m --timeout=30m") || exit $?
+      if [ "{{.DRAIN}}" = false ]; then
+        echo 'WARNING: Skipping drain for single-node maintenance. The reboot will interrupt applications and the Kubernetes API. Verify backups and ensure the node is uncordoned first.' >&2
+      fi
+      commands=$(talhelper gencommand upgrade --node {{.IP}} --extra-flags "--image='{{.TALOS_IMAGE}}:{{.TALOS_VERSION}}' --drain={{.DRAIN}} --drain-timeout=5m --timeout=30m") || exit $?
       bash -e -o pipefail -c "$commands"
     vars:
+      DRAIN: '{{.DRAIN | default "true"}}'
       TALOS_IMAGE:
         sh: yq '.nodes[] | select(.ipAddress == "{{.IP}}") | .talosImageURL' {{.TALOS_DIR}}/talconfig.yaml
       TALOS_VERSION:
@@ -45,6 +49,8 @@ tasks:
     requires:
       vars: [IP]
     preconditions:
+      - sh: 'test "{{.DRAIN}}" = true || test "{{.DRAIN}}" = false'
+        msg: 'DRAIN must be true or false. DRAIN=false accepts single-node downtime.'
       - talosctl --nodes {{.IP}} get machineconfig
       - talosctl config info
       - test -f {{.TALOSCONFIG}}
