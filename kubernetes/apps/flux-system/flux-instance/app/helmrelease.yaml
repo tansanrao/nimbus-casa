@@ -11,10 +11,10 @@ spec:
   values:
     instance:
       distribution:
-        artifact: oci://ghcr.io/controlplaneio-fluxcd/flux-operator-manifests:v0.64.0@sha256:ee4ad1e5e3128e57ae01a43d0f38051fb539ef7cc5b356154c428b64f9ce2e35
+        artifact: oci://ghcr.io/controlplaneio-fluxcd/flux-operator-manifests:v0.65.0@sha256:97fa95cfffc3fc952cb5a62eec31ebe6e35dfc2754a272ecf20722dcd167730a
         # Track the matching official Flux release; the artifact pins controller images.
         # renovate: datasource=docker depName=ghcr.io/fluxcd/flux-cli
-        version: v2.10.1
+        version: v2.10.2
       cluster:
         networkPolicy: false
       components:
