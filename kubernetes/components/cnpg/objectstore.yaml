@@ -8,7 +8,8 @@ spec:
   # any point in the last 14 days.
   retentionPolicy: 14d
   configuration:
-    # Barman appends the cluster name: s3://crunchy-pgo/cnpg/<cluster>/
+    # Barman appends the cluster's serverName plugin parameter (default: the
+    # cluster name): s3://crunchy-pgo/cnpg/<serverName>/
     destinationPath: s3://crunchy-pgo/cnpg
     endpointURL: https://s3.kbcb.tansanrao.net
     s3Credentials:

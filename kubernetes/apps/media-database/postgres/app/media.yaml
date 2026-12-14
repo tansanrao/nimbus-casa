@@ -16,15 +16,21 @@ spec:
     parameters:
       max_wal_size: 2GB
   bootstrap:
-    initdb:
-      # Collation the data was created with; Database resources inherit it.
-      localeCollate: en_US.UTF-8
-      localeCType: en_US.UTF-8
+    # Restore from the archive the previous cluster wrote. A brand-new cluster
+    # would use initdb instead (en_US.UTF-8, dataChecksums: true).
+    recovery:
+      source: previous
       database: radarr_main
       owner: radarr
       secret:
         name: media-radarr
-      dataChecksums: true
+  externalClusters:
+    - name: previous
+      plugin:
+        name: barman-cloud.cloudnative-pg.io
+        parameters:
+          barmanObjectName: media
+          serverName: media
   managed:
     roles:
       - name: radarr
@@ -52,6 +58,8 @@ spec:
       isWALArchiver: true
       parameters:
         barmanObjectName: media
+        # New archive path; s3://crunchy-pgo/cnpg/media/ is the restore source.
+        serverName: media-v2
   resources:
     requests:
       cpu: 50m

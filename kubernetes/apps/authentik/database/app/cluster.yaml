@@ -15,18 +15,26 @@ spec:
     parameters:
       max_wal_size: 2GB
   bootstrap:
-    initdb:
-      # Collation the data was created with; Database resources inherit it.
-      localeCollate: en_US.UTF-8
-      localeCType: en_US.UTF-8
+    # Restore from the archive the previous cluster wrote. A brand-new cluster
+    # would use initdb instead (en_US.UTF-8, dataChecksums: true).
+    recovery:
+      source: previous
       database: authentik
       owner: authentik
-      dataChecksums: true
+  externalClusters:
+    - name: previous
+      plugin:
+        name: barman-cloud.cloudnative-pg.io
+        parameters:
+          barmanObjectName: auth
+          serverName: auth
   plugins:
     - name: barman-cloud.cloudnative-pg.io
       isWALArchiver: true
       parameters:
         barmanObjectName: auth
+        # New archive path; s3://crunchy-pgo/cnpg/auth/ is the restore source.
+        serverName: auth-v2
   resources:
     requests:
       cpu: 50m

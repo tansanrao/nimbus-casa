@@ -1,6 +1,6 @@
 ---
 # Shared cluster for applications that use ParadeDB's pg_search.
-# initdb creates an empty "app" database (owner "app", secret "paradedb-app").
+# The "app" database (owner "app", secret "paradedb-app") is unused.
 # To add an application: add a role secret, a managed role, a Database with
 # the pg_search extension, and a policy that lets its pods reach 5432.
 apiVersion: postgresql.cnpg.io/v1
@@ -23,13 +23,17 @@ spec:
     parameters:
       max_wal_size: 2GB
   bootstrap:
-    initdb:
-      # Collation the data was created with; Database resources inherit it.
-      localeCollate: en_US.UTF-8
-      localeCType: en_US.UTF-8
-      dataChecksums: true
-      postInitApplicationSQL:
-        - CREATE EXTENSION IF NOT EXISTS pg_search CASCADE;
+    # Restore from the archive the previous cluster wrote. A brand-new cluster
+    # would use initdb instead (en_US.UTF-8, dataChecksums: true).
+    recovery:
+      source: previous
+  externalClusters:
+    - name: previous
+      plugin:
+        name: barman-cloud.cloudnative-pg.io
+        parameters:
+          barmanObjectName: paradedb
+          serverName: paradedb
   managed:
     roles:
       # Links: migrations own the schema; the API and workers only use the data.
@@ -59,6 +63,8 @@ spec:
       isWALArchiver: true
       parameters:
         barmanObjectName: paradedb
+        # New archive path; s3://crunchy-pgo/cnpg/paradedb/ is the restore source.
+        serverName: paradedb-v2
   resources:
     requests:
       cpu: 50m

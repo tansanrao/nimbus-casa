@@ -16,17 +16,21 @@ spec:
     parameters:
       max_wal_size: 2GB
   bootstrap:
-    initdb:
-      # Collation the data was created with; Database resources inherit it.
-      localeCollate: en_US.UTF-8
-      localeCType: en_US.UTF-8
+    # Restore from the archive the previous cluster wrote. A brand-new cluster
+    # would use initdb instead (en_US.UTF-8, dataChecksums: true).
+    recovery:
+      source: previous
       database: mealie
       owner: mealie
       secret:
         name: postgres-mealie
-      dataChecksums: true
-      postInitApplicationSQL:
-        - CREATE EXTENSION IF NOT EXISTS pg_trgm;
+  externalClusters:
+    - name: previous
+      plugin:
+        name: barman-cloud.cloudnative-pg.io
+        parameters:
+          barmanObjectName: postgres
+          serverName: postgres
   managed:
     roles:
       - name: mealie
@@ -44,6 +48,8 @@ spec:
       isWALArchiver: true
       parameters:
         barmanObjectName: postgres
+        # New archive path; s3://crunchy-pgo/cnpg/postgres/ is the restore source.
+        serverName: postgres-v2
   resources:
     requests:
       cpu: 50m

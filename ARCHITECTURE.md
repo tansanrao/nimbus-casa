@@ -93,7 +93,7 @@ Databases run in Kubernetes, managed by operators:
 | `database/postgres` | Mealie, Miniflux |
 | `database/paradedb` | Links (with `pg_search` and `vector`); an empty `app` database for upcoming apps |
 
-All clusters run PostgreSQL 18 with one instance. The Barman Cloud plugin archives WAL continuously and takes a base backup daily at 07:00 UTC to `s3://crunchy-pgo/cnpg/<cluster>/` on Garage, kept for 14 days. Off-site copies come from replicating Garage as a whole, which is not set up yet. `scripts/check-postgres.py --live` checks cluster health, WAL archiving and backup age.
+All clusters run PostgreSQL 18 with one instance. The Barman Cloud plugin archives WAL continuously and takes a base backup daily at 07:00 UTC to `s3://crunchy-pgo/cnpg/<cluster>-v2/` on Garage, kept for 14 days. Each cluster bootstraps by restoring from `s3://crunchy-pgo/cnpg/<cluster>/`, the archive the Proxmox-era k8s0 wrote, so a rebuilt k8s0 keeps its data; the next rebuild should bump the suffix again. Off-site copies come from replicating Garage as a whole, which is not set up yet. `scripts/check-postgres.py --live` checks cluster health, WAL archiving and backup age.
 
 Dragonfly in `database` provides the Redis-compatible cache.
 
