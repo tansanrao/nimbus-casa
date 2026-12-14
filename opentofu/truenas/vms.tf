@@ -16,7 +16,7 @@ locals {
       memory_mib    = 2048
       disk_gib      = 20
       data_disk_gib = 0
-      data_fast     = false
+      fast          = false
       ssh_port      = 22
       talos_dir     = null
     }
@@ -30,7 +30,7 @@ locals {
       memory_mib    = 16384
       disk_gib      = 400
       data_disk_gib = 0
-      data_fast     = false
+      fast          = false
       ssh_port      = 22
       talos_dir     = null
     }
@@ -46,13 +46,14 @@ locals {
       memory_mib    = 24576
       disk_gib      = 40
       data_disk_gib = 300
-      data_fast     = false
+      fast          = false
       ssh_port      = 2022
       talos_dir     = null
     }
     # The data disk is the openebs-lvm raw volume (any disk but the system
-    # disk). It sits on fast-unsafe, a single NVMe: VolSync and CloudNativePG
-    # back it up to Garage.
+    # disk). Both disks sit on fast-unsafe, a single NVMe: nothing on k8s0 is
+    # kept only locally, since VolSync and CloudNativePG back state up to
+    # Garage and the cluster is rebuilt from Git and S3.
     k8s0 = {
       os            = "talos"
       address       = "10.10.40.40"
@@ -61,9 +62,9 @@ locals {
       running       = true
       vcpus         = 16
       memory_mib    = 65536
-      disk_gib      = 200
+      disk_gib      = 512
       data_disk_gib = 1024
-      data_fast     = true
+      fast          = true
       ssh_port      = 0
       talos_dir     = "talos"
     }
@@ -79,7 +80,7 @@ locals {
       memory_mib    = 36864
       disk_gib      = 200
       data_disk_gib = 0
-      data_fast     = false
+      fast          = false
       ssh_port      = 0
       talos_dir     = "talos-runner"
     }
@@ -98,7 +99,7 @@ locals {
       memory_mib    = 2048
       disk_gib      = 10
       data_disk_gib = 0
-      data_fast     = false
+      fast          = false
       ssh_port      = 22
       talos_dir     = null
     }
@@ -112,7 +113,7 @@ locals {
       memory_mib    = 4096
       disk_gib      = 10
       data_disk_gib = 0
-      data_fast     = false
+      fast          = false
       ssh_port      = 0
       talos_dir     = "talos-runner"
     }
@@ -189,7 +190,7 @@ resource "terraform_data" "talos_image" {
 resource "truenas_zvol" "root" {
   for_each = local.vms
 
-  name    = "${data.truenas_dataset.virtual_disks.name}/${each.key}-disk0"
+  name    = "${each.value.fast ? data.truenas_dataset.fast_virtual_disks.name : data.truenas_dataset.virtual_disks.name}/${each.key}-disk0"
   volsize = each.value.disk_gib * local.gib
   sparse  = true
   # A root disk goes with its VM. Without this the provider refuses to delete a
@@ -200,7 +201,7 @@ resource "truenas_zvol" "root" {
 resource "truenas_zvol" "data" {
   for_each = { for name, vm in local.vms : name => vm if vm.data_disk_gib > 0 }
 
-  name    = "${each.value.data_fast ? data.truenas_dataset.fast_virtual_disks.name : data.truenas_dataset.virtual_disks.name}/${each.key}-disk1"
+  name    = "${each.value.fast ? data.truenas_dataset.fast_virtual_disks.name : data.truenas_dataset.virtual_disks.name}/${each.key}-disk1"
   volsize = each.value.data_disk_gib * local.gib
   sparse  = true
 

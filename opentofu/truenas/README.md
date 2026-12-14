@@ -7,7 +7,7 @@ OpenTofu creates the VMs on Sandcrawler, the HexOS (TrueNAS 25.10) server, with 
 | `connector0` | `connector0` | `10.10.40.21/24` | 2 vCPU, 2 GiB RAM, 20 GiB disk |
 | `nexus-kb` | `nexus_kb` | `10.10.40.23/24` | 8 vCPU, 16 GiB RAM, 400 GiB disk |
 | `gitlab0` | `gitlab0` | `10.10.40.24/24` | 12 vCPU, 24 GiB RAM, 40 GiB OS + 300 GiB data disk |
-| `k8s0` | `k8s0` | `10.10.40.40/24` | Talos. 16 vCPU, 64 GiB RAM, 200 GiB system disk + 1 TiB data disk on `fast-unsafe` |
+| `k8s0` | `k8s0` | `10.10.40.40/24` | Talos. 16 vCPU, 64 GiB RAM, 512 GiB system disk + 1 TiB data disk, both on `fast-unsafe` |
 | `runner0` | `runner0` | `10.10.40.25/24` | Talos. 24 vCPU, 36 GiB RAM, 200 GiB disk. Created powered off |
 | `sshtest0` | `sshtest0` | `10.10.40.29/24` | Ubuntu. 1 vCPU, 2 GiB RAM, 10 GiB disk, only in the `test` workspace |
 | `talostest0` | `talostest0` | `10.10.40.28/24` | Talos, runner0's image. 2 vCPU, 4 GiB RAM, 10 GiB disk, only in the `test` workspace |
@@ -21,10 +21,10 @@ The VMs use HexOS's own **Virtualization** locations (**Settings** > **Locations
 | What | Where | Variable |
 | --- | --- | --- |
 | VM disks, named like HexOS's: `<vm>-disk0`, `<vm>-disk1` | Virtual Disks, `SSDs/vmdisks` | `virtual_disks_dataset` |
-| Data disks that trade redundancy for speed (`data_fast`), only `k8s0`'s | `fast-unsafe/vmdisks`, which HexOS does not know about | `fast_virtual_disks_dataset` |
+| Disks of VMs that trade redundancy for speed (`fast`), only `k8s0`'s | `fast-unsafe/vmdisks`, which HexOS does not know about | `fast_virtual_disks_dataset` |
 | The cloud image and each VM's `<vm>-cloud-init.iso` | Install Media, `tank/vm-install-media` | `install_media_dataset` |
 
-`SSDs` is the three-SN580 RAIDZ1 pool; HexOS names its pools itself. Production VMs belong on it, not on `fast-unsafe`, a single drive. The exception is `k8s0`'s `openebs-lvm` data disk: VolSync and CloudNativePG back it up to Garage hourly and continuously, so it takes the faster drive. If you move a location in HexOS, change the variable to match. HexOS lists ISOs directly in Install Media, so the seed ISOs show up in its disc lists and on each VM's **Disks** tab; the `.qcow2` image does not.
+`SSDs` is the three-SN580 RAIDZ1 pool; HexOS names its pools itself. Production VMs belong on it, not on `fast-unsafe`, a single drive. The exception is `k8s0`: it keeps no state that isn't in Git or backed up to Garage by VolSync and CloudNativePG, and is rebuilt from those, so both its disks take the faster drive. If you move a location in HexOS, change the variable to match. HexOS lists ISOs directly in Install Media, so the seed ISOs show up in its disc lists and on each VM's **Disks** tab; the `.qcow2` image does not.
 
 ## How a VM is built
 

@@ -48,7 +48,7 @@ variable "ssh_username" {
 }
 
 variable "fast_virtual_disks_dataset" {
-  description = "Dataset on the single-NVMe fast-unsafe pool for data disks that trade redundancy for speed, such as k8s0's openebs-lvm volume."
+  description = "Dataset on the single-NVMe fast-unsafe pool for the disks of VMs that trade redundancy for speed (fast = true), such as k8s0, which is rebuilt from Git and S3."
   type        = string
   default     = "fast-unsafe/vmdisks"
 }
