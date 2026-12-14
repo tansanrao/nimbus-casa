@@ -98,7 +98,7 @@ Check mode fails on a fresh VM until the first apply has added Docker's apt repo
 1. Apply with `nexus_app_enabled=false`.
 2. Dump the source with PostgreSQL 18 `pg_dump -Fc`, using the ParadeDB version from the pinned Compose file. Don't copy a live data directory. Record checksums and table row counts.
 3. While the dump transfers, run `grok-pull -c /opt/nexus/lore/grokmirror.conf` under the lock and clone Linux mainline as a bare repository at `/opt/nexus/mainline.git`. The role expects that repository to exist.
-4. Restore into a new database created from `template0` with `pg_restore --exit-on-error --no-owner --no-acl`. Check row counts, migration checksums and search indexes, then rename it to `nexus`.
+4. Restore into a new database created from `template0` with `pg_restore --exit-on-error --no-owner --no-acl`. Parallel restore (`-j`) cannot read stdin, so put the dump in `/opt/nexus/db`, which the database container sees as `/var/lib/postgresql`. Check row counts, migration checksums and search indexes, then drop the empty `nexus` database the first apply created and rename the restored one to `nexus`.
 5. Run the normal play, then check `/healthz`, `/api/v1/mailing-lists` and search through the local listener.
 
 Scheduled off-host backups for `nexus-kb` are not set up.
