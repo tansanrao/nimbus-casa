@@ -51,7 +51,7 @@ This is only needed on a new node or disk.
    talosctl -n 10.10.40.40 read /proc/modules | grep -E 'dm_snapshot|dm_thin_pool'
    ```
 
-2. Talos has no LVM tools, so create the volume group from a debug pod. LVM only scans the container's `/dev`, so bind the host's `/dev` over it first.
+2. Talos has no LVM tools, so create the volume group and thin pool from a debug pod. LVM only scans the container's `/dev`, so bind the host's `/dev` over it first. Create the thin pool yourself: otherwise OpenEBS sizes it to the first volume it provisions (15 GiB on the 2026-12-14 rebuild) and overcommits it with every later one. The pool leaves about 120 GiB of the 1 TiB disk free for growing it later.
 
    ```sh
    kubectl debug node/k8s0 -it --image=debian:12-slim --profile=sysadmin -- sh
@@ -60,6 +60,7 @@ This is only needed on a new node or disk.
    mkdir -p /run/udev && mount --rbind /host/run/udev /run/udev || true
    pvcreate /dev/disk/by-partlabel/r-openebs-lvm
    vgcreate openebs-vg /dev/disk/by-partlabel/r-openebs-lvm
+   lvcreate -T openebs-vg/openebs-vg_thinpool -L 900g --poolmetadatasize 1g
    ```
 
 3. Exit and delete the `node-debugger-k8s0-*` pod in `default`.
