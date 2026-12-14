@@ -9,7 +9,9 @@ gitlab_package: gitlab-ee
 gitlab_letsencrypt_enabled: false
 gitlab_letsencrypt_contact_emails: []
 
-gitlab_data_device: /dev/disk/by-id/scsi-SQEMU_QEMU_HARDDISK_gitlab-data
+# The data disk, as a stable /dev/disk/by-id/ path. Required: set it in
+# group_vars once the VM exists.
+gitlab_data_device: ""
 gitlab_data_mount: /var/opt/gitlab
 gitlab_swap_file: /swapfile
 gitlab_swap_size_mb: 4096

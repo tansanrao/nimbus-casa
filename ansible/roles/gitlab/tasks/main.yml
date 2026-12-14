@@ -8,15 +8,38 @@
   no_log: true
 
 # Data disk: repositories, PostgreSQL, Redis and local backups.
-- name: Read the GitLab data disk filesystem
-  ansible.builtin.command: "blkid -o value -s TYPE {{ gitlab_data_device }}"
+- name: Check the GitLab data disk path
+  ansible.builtin.assert:
+    that:
+      - gitlab_data_device is match('^/dev/disk/by-id/')
+    fail_msg: "Set gitlab_data_device to the data disk's /dev/disk/by-id/ path."
+
+- name: Find the GitLab data disk
+  ansible.builtin.stat:
+    path: "{{ gitlab_data_device }}"
+  register: gitlab_data_disk
+  failed_when: not gitlab_data_disk.stat.exists
+
+# blkid exits 2 only when it finds neither a filesystem nor a partition table,
+# so a wrong path to a partitioned disk, such as the root disk, is never
+# formatted.
+- name: Probe the GitLab data disk
+  ansible.builtin.command: "blkid -p -o export {{ gitlab_data_device }}"
   register: gitlab_data_fs
   changed_when: false
   failed_when: gitlab_data_fs.rc not in [0, 2]
+  # Read-only, and the checks after it need its result in --check too.
+  check_mode: false
+
+- name: Refuse a data disk with a partition table
+  ansible.builtin.assert:
+    that:
+      - "'PTTYPE=' not in gitlab_data_fs.stdout"
+    fail_msg: "{{ gitlab_data_device }} has a partition table. Point gitlab_data_device at the empty data disk."
 
 - name: Create the GitLab data filesystem
   ansible.builtin.command: "mkfs.ext4 -L gitlab-data {{ gitlab_data_device }}"
-  when: gitlab_data_fs.stdout == ""
+  when: gitlab_data_fs.rc == 2
   changed_when: true
 
 - name: Mount the GitLab data disk at boot
