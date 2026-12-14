@@ -290,3 +290,35 @@
     owner: root
     group: root
     mode: "0644"
+
+# The key goes through curl's config file, not its command line.
+- name: Store the registry backup's Garage credentials
+  ansible.builtin.copy:
+    dest: /etc/gitlab/registry-backup.curl
+    content: |
+      user = "{{ gitlab_garage.access_key }}:{{ gitlab_garage.secret_key }}"
+    owner: root
+    group: root
+    mode: "0600"
+  no_log: true
+  when: gitlab_garage is defined
+
+- name: Install the registry database backup script
+  ansible.builtin.template:
+    src: gitlab-registry-backup.j2
+    dest: /usr/local/sbin/gitlab-registry-backup
+    owner: root
+    group: root
+    mode: "0755"
+  when: gitlab_garage is defined
+
+- name: Schedule nightly registry database backups
+  ansible.builtin.copy:
+    dest: /etc/cron.d/gitlab-registry-backup
+    content: |
+      # Managed by Ansible. After gitlab-backup and before the 08:30 reboot.
+      30 7 * * * root /usr/local/sbin/gitlab-registry-backup
+    owner: root
+    group: root
+    mode: "0644"
+  when: gitlab_garage is defined

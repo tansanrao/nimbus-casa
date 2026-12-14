@@ -1,0 +1,24 @@
+#!/bin/sh
+# Managed by Ansible. gitlab-backup leaves out the registry's metadata
+# database, and a registry in database mode keeps its repositories, tags and
+# manifests only there, so dump it and upload it next to the backup tars.
+set -eu
+
+dir=/var/opt/gitlab/backups/registry
+file="$dir/$(date -u +%Y_%m_%d_%H%M%S)_registry.dump"
+
+mkdir -p "$dir"
+chmod 0700 "$dir"
+runuser -u gitlab-psql -- /opt/gitlab/embedded/bin/pg_dump \
+  -h /var/opt/gitlab/postgresql -Fc registry > "$file.tmp"
+mv "$file.tmp" "$file"
+
+# gitlab-backups expires objects after 14 days.
+curl --silent --show-error --fail \
+  --aws-sigv4 "aws:amz:garage:s3" \
+  --config /etc/gitlab/registry-backup.curl \
+  --upload-file "$file" \
+  "{{ gitlab_garage.endpoint }}/gitlab-backups/registry/$(basename "$file")"
+
+# Keep two days locally, like backup_keep_time.
+find "$dir" -name '*_registry.dump' -mtime +1 -delete

@@ -123,13 +123,25 @@ The Garage key is named `gitlab0`. It has read and write, but not owner, on the 
 
 ### Restoring onto a new host
 
-The play builds an empty instance. Repositories and PostgreSQL live on the data disk and come back only from a `gitlab-backup` tar. Everything in object storage stays in Garage and needs no restore. The backup must come from the same `gitlab_version`, and `gitlab_secrets_json` must be the file from when the backup was taken.
+The play builds an empty instance. Repositories and PostgreSQL live on the data disk and come back only from a `gitlab-backup` tar. Everything in object storage stays in Garage and needs no restore, except that the registry's metadata (repositories, tags and manifests) lives in the `registry` PostgreSQL database, which the tar leaves out. Without it the registry answers "not found" for every image, although the layers are still in `gitlab-registry`, and `registry database import` cannot rebuild it, because a registry in database mode writes no repository paths to the bucket. `/usr/local/sbin/gitlab-registry-backup` dumps that database at 07:30 UTC to `gitlab-backups/registry/<timestamp>_registry.dump`. The backup must come from the same `gitlab_version`, and `gitlab_secrets_json` must be the file from when the backup was taken.
 
 1. Run the play, then copy the tar from `gitlab-backups` in Garage (or `tank/migration/gitlab-backups` on the NAS) to `/var/opt/gitlab/backups/` and `chown git:git` it.
 2. `gitlab-ctl stop puma && gitlab-ctl stop sidekiq`
 3. `gitlab-backup restore BACKUP=<id>`, where `<id>` is the file name without `_gitlab_backup.tar`. Answer yes to both prompts.
 4. `gitlab-ctl reconfigure && gitlab-ctl restart`
-5. Check with `gitlab-rake gitlab:check SANITIZE=true` and `gitlab-rake gitlab:doctor:secrets`, then sign in and open a project, a pipeline's artifacts and a registry image.
+5. Restore the registry database from the dump taken nearest the backup tar. Copy it from `gitlab-backups/registry/` to gitlab0, then:
+
+   ```sh
+   gitlab-ctl stop registry
+   sudo -u gitlab-psql /opt/gitlab/embedded/bin/psql -h /var/opt/gitlab/postgresql -d postgres \
+     -c 'drop database registry' -c 'create database registry owner registry'
+   sudo -u gitlab-psql /opt/gitlab/embedded/bin/pg_restore -h /var/opt/gitlab/postgresql \
+     -d registry --exit-on-error <file>_registry.dump
+   gitlab-ctl start registry
+   ```
+
+   Without a dump, take the database from a copy of the old data disk, as on 2026-12-14 from `tank/migration/pve-20261212/gitlab0-scsi1.qcow2`. Attach it read-only with `qemu-nbd --read-only` and mount it with `-o ro,noload` by device path (it has the same `gitlab-data` label as the live disk). Copy its `postgresql/data` somewhere writable, `chown -R gitlab-psql:`, start it with the embedded `pg_ctl` on another port and a private socket directory, `pg_dump -Fc registry`, and restore that as above.
+6. Check with `gitlab-rake gitlab:check SANITIZE=true` and `gitlab-rake gitlab:doctor:secrets`, then sign in and open a project, a pipeline's artifacts and a registry image.
 
 Restore before 07:00 UTC, or the nightly backup of the empty instance lands in `gitlab-backups`.
 
