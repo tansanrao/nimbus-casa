@@ -1,10 +1,18 @@
 ---
+# Filled by the restore-once ReplicationDestination through VolSync's volume
+# populator: on a new cluster the PVC stays Pending, and so does its app,
+# until the latest restic snapshot is restored. A repository with no
+# snapshots yet gives an empty volume.
 apiVersion: v1
 kind: PersistentVolumeClaim
 metadata:
   name: "${APP}"
 spec:
   accessModes: ["${VOLSYNC_ACCESSMODES:=ReadWriteOnce}"]
+  dataSourceRef:
+    apiGroup: volsync.backube
+    kind: ReplicationDestination
+    name: "${APP}-dst"
   resources:
     requests:
       storage: "${VOLSYNC_CAPACITY:=5Gi}"

@@ -11,24 +11,24 @@ Talos exposes the node's second NVMe as a raw volume at `/dev/disk/by-partlabel/
 
 | Data | Backed up by |
 | --- | --- |
-| App PVCs: `mealie/mealie`, `media-services/kavita`, `media/{kapowarr,qbittorrent,radarr,recyclarr,sabnzbd,sonarr,sonarr-anime}` | VolSync restic, hourly from a snapshot. Keeps 24 hourly and 7 daily. |
+| App PVCs: `links/links`, `mealie/mealie`, `papers/papers`, `media-services/kavita`, `media/{kapowarr,qbittorrent,radarr,recyclarr,sabnzbd,sonarr,sonarr-anime}` | VolSync restic, hourly from a snapshot. Keeps 24 hourly and 7 daily. |
 | CloudNativePG volumes (`<cluster>-1`, label `cnpg.io/cluster`) | Barman Cloud to Garage. See [ARCHITECTURE.md](../../../../ARCHITECTURE.md#kubernetes). |
 | NFS PVCs (`nfs-mediastore`) | The NAS |
-| `observability/*` (Prometheus, Alertmanager, Grafana) | Nothing |
+| `observability/*` (Prometheus, Alertmanager, Grafana, VictoriaLogs) | Nothing. Metrics, logs, silences and UI-edited Grafana settings are lost on a rebuild. |
 
 `media/kavita` is the pre-isolation copy, kept with its suspended legacy Kustomization. Its VolSync source stopped on 2026-10-31.
 
-Mealie kept its original PV when it moved namespaces. Its Kustomization pins `volumeName`; remove that patch only to restore onto a new PV. It has no restore-once ReplicationDestination, so nothing overwrites it on startup.
+k8s0 is rebuilt from Git and S3 alone. Each app PVC from `kubernetes/components/volsync` names its `<app>-dst` ReplicationDestination as `dataSourceRef`, so on a new cluster the PVC stays Pending until VolSync restores the latest restic snapshot into it, and the app can't start on an empty volume. On a running cluster the populator only acts when the PVC is created, so nothing overwrites live data.
 
 `scripts/audit-volsync-openebs.sh` lists protected, excluded and unprotected PVCs, sync status, thin pool free space and Released PVs. Prometheus alerts when the VolSync metrics endpoint disappears, a volume is out of sync, or a source has never completed. Nothing alerts on thin pool usage; check `LVMNode` capacity and extend the pool before it fills.
 
 ## Restoring a PVC
 
-A restore overwrites the live PVC in place.
+A restore replaces the PVC with a new one made from the latest backup.
 
 1. Check that the latest backup succeeded: `kubectl get replicationsources -A`.
-2. Stop every writer: scale the workload to zero or suspend its HelmRelease.
-3. Trigger the restore with a new token. VolSync only starts a restore when the token changes.
+2. Suspend the app's Flux Kustomization and stop every writer: scale the workload to zero or suspend its HelmRelease.
+3. Restore into a new snapshot with a new token. VolSync only starts a restore when the token changes. Wait until `status.latestImage` names the new snapshot.
 
    ```sh
    kubectl -n <namespace> patch replicationdestination <app>-dst --type merge \
@@ -36,8 +36,9 @@ A restore overwrites the live PVC in place.
    kubectl -n <namespace> get replicationdestination <app>-dst -w
    ```
 
-4. Start the workload and check the app.
-5. Look for leftovers: `kubectl get pv | grep Released`, `kubectl get volumesnapshots -A` and `kubectl get lvmsnapshots.local.openebs.io -A`.
+4. Delete the PVC, then resume the Kustomization. Flux recreates the PVC, and VolSync fills it from the new snapshot.
+5. Start the workload and check the app.
+6. Look for leftovers: `kubectl get pv | grep Released`, `kubectl get volumesnapshots -A` and `kubectl get lvmsnapshots.local.openebs.io -A`.
 
 ## Bootstrapping the volume group
 

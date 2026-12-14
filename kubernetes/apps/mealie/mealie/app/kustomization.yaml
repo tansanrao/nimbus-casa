@@ -1,5 +1,4 @@
-# Retain the original volume binding during the namespace cutover.
-# Remove the volumeName patch only when intentionally restoring onto a new PV.
+---
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 resources:
@@ -8,14 +7,8 @@ resources:
   - ./helmrelease.yaml
   - ../../../../components/volsync
 patches:
-  - patch: |-
-      $patch: delete
-      apiVersion: volsync.backube/v1alpha1
-      kind: ReplicationDestination
-      metadata:
-        name: ${APP}-dst
   - target:
-      kind: ReplicationSource
+      group: volsync.backube
     patch: |-
       - op: add
         path: /spec/restic/moverSecurityContext/runAsNonRoot
@@ -24,9 +17,3 @@ patches:
         path: /spec/restic/moverSecurityContext/seccompProfile
         value:
           type: RuntimeDefault
-  - target:
-      kind: PersistentVolumeClaim
-    patch: |-
-      - op: add
-        path: /spec/volumeName
-        value: pvc-529473a8-7e35-44dc-af1f-530c60a3fa0e

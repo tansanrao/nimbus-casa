@@ -44,7 +44,7 @@ done < <(
   kubectl get pvc -A -o json |
     jq -r '
       .items[]
-      | select(.spec.storageClassName == "openebs-lvm")
+      | select(.spec.storageClassName // "" | startswith("openebs-lvm"))
       | "\(.metadata.namespace)\t\(.metadata.name)\t\(.status.phase // "Unknown")"
     ' |
     sort
@@ -125,7 +125,7 @@ printf '\n'
 
 printf '%s\n' 'Replication Destinations'
 kubectl get replicationdestinations.volsync.backube -A \
-  -o custom-columns='NAMESPACE:.metadata.namespace,NAME:.metadata.name,DEST:.spec.restic.destinationPVC,LAST_SYNC:.status.lastSyncTime,DURATION:.status.lastSyncDuration' \
+  -o custom-columns='NAMESPACE:.metadata.namespace,NAME:.metadata.name,IMAGE:.status.latestImage.name,LAST_SYNC:.status.lastSyncTime,DURATION:.status.lastSyncDuration' \
   --no-headers | sed 's/^/  - /'
 printf '\n'
 
