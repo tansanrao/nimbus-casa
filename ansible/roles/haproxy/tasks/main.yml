@@ -72,3 +72,8 @@
     name: haproxy
     enabled: true
     state: started
+
+# Later roles can depend on these ports. GitLab's first reconfigure, run by its
+# package install, requests Let's Encrypt certificates over the forwards.
+- name: Apply HAProxy configuration
+  ansible.builtin.meta: flush_handlers
