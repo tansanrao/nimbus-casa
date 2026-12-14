@@ -5,7 +5,7 @@
     "homelab",
     "nodes"
   ],
-  "description": "High-level health of every host: k8s0, Proxmox, TrueNAS, connector0, gw0, nexus-kb and gitlab0. Node Exporter has every metric.",
+  "description": "High-level health of every host: k8s0, TrueNAS, connector0, gw0, nexus-kb and gitlab0. Node Exporter has every metric.",
   "editable": true,
   "graphTooltip": 1,
   "refresh": "1m",
@@ -2474,7 +2474,7 @@
     {
       "type": "table",
       "title": "Disk health",
-      "description": "TrueNAS drives from smartctl_exporter, Proxmox NVMe drives from the textfile collector (refreshed every 15 minutes). Health is the SMART verdict, or for NVMe no critical warning; Critical warning is the raw NVMe bitmask (0 is healthy). Columns no disk on this host reports are left out. CRC errors point at cables, not the disk.",
+      "description": "TrueNAS drives from smartctl_exporter. Health is the SMART verdict, or for NVMe no critical warning; Critical warning is the raw NVMe bitmask (0 is healthy). Columns no disk on this host reports are left out. CRC errors point at cables, not the disk.",
       "datasource": {
         "type": "prometheus",
         "uid": "${datasource}"

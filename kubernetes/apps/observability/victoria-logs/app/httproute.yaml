@@ -93,7 +93,6 @@ spec:
         action: Allow
         principal:
           clientCIDRs:
-            - 10.10.1.20/32 # Proxmox, MGMT address
             - 10.10.40.21/32 # connector0, also relaying gw0
             - 10.10.40.23/32 # nexus-kb
             - 10.10.40.24/32 # gitlab0

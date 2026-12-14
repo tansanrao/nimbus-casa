@@ -12,9 +12,6 @@ metadata:
 spec:
   jobName: node-exporter
   staticConfigs:
-    - targets: ["10.10.1.20:9100"]
-      labels:
-        instance: pve
     - targets: ["10.10.40.10:9100"]
       labels:
         instance: sandcrawler
@@ -41,7 +38,6 @@ spec:
   # The exporter rereads SMART data once a minute.
   scrapeInterval: 60s
   scrapeTimeout: 30s
-  # Proxmox's NVMe health arrives through its node_exporter instead.
   staticConfigs:
     - targets: ["10.10.40.10:9633"]
       labels:
@@ -61,24 +57,6 @@ spec:
     - targets: ["10.10.40.21:9102"]
       labels:
         instance: gw0
----
-# Per-guest CPU, memory, disk and network, and storage pool usage, as
-# Proxmox sees them.
-apiVersion: monitoring.coreos.com/v1alpha1
-kind: ScrapeConfig
-metadata:
-  name: pve-exporter
-spec:
-  jobName: pve
-  metricsPath: /pve
-  params:
-    cluster: ["1"]
-    node: ["1"]
-  scrapeTimeout: 20s
-  staticConfigs:
-    - targets: ["10.10.1.20:9221"]
-      labels:
-        instance: pve
 ---
 # Garage on TrueNAS, where every Postgres backup goes.
 apiVersion: monitoring.coreos.com/v1alpha1
