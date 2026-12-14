@@ -34,12 +34,6 @@
   delegate_to: localhost
   become: false
 
-- name: Read this host's extra public key files
-  ansible.builtin.slurp:
-    src: "{{ item }}"
-  loop: "{{ ssh_access_extra_key_files }}"
-  register: ssh_access_host_keys
-
 - name: Look up the login account
   ansible.builtin.getent:
     database: passwd
@@ -52,13 +46,6 @@
     ssh_access_gid: "{{ ansible_facts.getent_passwd[ssh_access_user][2] }}"
     ssh_access_keys_file: "{{ ansible_facts.getent_passwd[ssh_access_user][4] }}/.ssh/authorized_keys"
 
-- name: Find the login account's authorized_keys
-  ansible.builtin.stat:
-    path: "{{ ssh_access_keys_file }}"
-  register: ssh_access_keys_stat
-
-# Proxmox links root's file into /etc/pve, whose filesystem keeps its own
-# owner and mode. Write through the link instead of replacing it.
 - name: Create the login account's .ssh directory
   ansible.builtin.file:
     path: "{{ ssh_access_keys_file | dirname }}"
@@ -66,11 +53,10 @@
     owner: "{{ ssh_access_uid }}"
     group: "{{ ssh_access_gid }}"
     mode: "0700"
-  when: not (ssh_access_keys_stat.stat.islnk | default(false))
 
 - name: Write the login account's authorized_keys
   ansible.builtin.copy:
-    dest: "{{ ssh_access_keys_stat.stat.lnk_source if ssh_access_keys_stat.stat.islnk | default(false) else ssh_access_keys_file }}"
+    dest: "{{ ssh_access_keys_file }}"
     content: |
       # Managed by Ansible (ssh_access). Edits are overwritten on the next run.
       {% for result in ssh_access_github_keys.results %}
@@ -81,10 +67,6 @@
       {% for key in ssh_access_extra_keys %}
       {{ key }}
       {% endfor %}
-      {% for result in ssh_access_host_keys.results %}
-      {{ result.content | b64decode | trim }}
-      {% endfor %}
-    owner: "{{ omit if ssh_access_keys_stat.stat.islnk | default(false) else ssh_access_uid }}"
-    group: "{{ omit if ssh_access_keys_stat.stat.islnk | default(false) else ssh_access_gid }}"
-    mode: "{{ omit if ssh_access_keys_stat.stat.islnk | default(false) else '0600' }}"
-    unsafe_writes: "{{ ssh_access_keys_stat.stat.islnk | default(false) }}"
+    owner: "{{ ssh_access_uid }}"
+    group: "{{ ssh_access_gid }}"
+    mode: "0600"

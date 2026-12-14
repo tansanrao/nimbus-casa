@@ -130,13 +130,3 @@
     - systemd-journal-remote.service
   # In check mode a package that is not installed yet has no unit to manage.
   when: not (ansible_check_mode and monitoring_agent_install is changed)
-
-- name: Collect NVMe health
-  ansible.builtin.include_tasks: nvme.yml
-  when: monitoring_agent_nvme_enabled
-
-- name: Open the exporter ports in the Proxmox firewall
-  ansible.builtin.include_tasks: proxmox_firewall.yml
-  vars:
-    proxmox_firewall_ports: ["{{ monitoring_agent_node_exporter_port }}"]
-  when: monitoring_agent_proxmox_firewall
