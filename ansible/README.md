@@ -67,7 +67,7 @@ To rotate a WireGuard key pair, generate it with `wg genkey | tee key | wg pubke
 
 ## nexus-kb
 
-The play requires Ubuntu 24.04 amd64 and waits for cloud-init to finish. Docker Engine, containerd, Buildx and Compose come from [Docker's apt repository](https://docs.docker.com/engine/install/ubuntu/). Use `sudo` for Docker.
+The play requires Ubuntu 26.04 amd64 and waits for cloud-init to finish. Docker Engine, containerd, Buildx and Compose come from [Docker's apt repository](https://docs.docker.com/engine/install/ubuntu/). Use `sudo` for Docker.
 
 The `nexus` role checks out `nexus_revision` from `group_vars/nexus_kb.yml` into `/opt/nexus/app` and builds images tagged with that revision. It then starts ParadeDB, runs migrations and starts the API, worker and web containers. The web listener binds to `127.0.0.1:8080` and PostgreSQL to `127.0.0.1:5432`. To reach the web listener from a workstation, use `ssh -N -L 8080:127.0.0.1:8080 ubuntu@10.10.40.23`.
 

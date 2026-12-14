@@ -80,9 +80,9 @@
       ansible.builtin.assert:
         that:
           - ansible_facts['distribution'] == "Ubuntu"
-          - ansible_facts['distribution_version'] == "24.04"
+          - ansible_facts['distribution_version'] == "26.04"
           - ansible_facts['architecture'] == "x86_64"
-        fail_msg: "Nexus requires Ubuntu 24.04 LTS amd64."
+        fail_msg: "Nexus requires Ubuntu 26.04 LTS amd64."
 
     - name: Load SOPS-encrypted Nexus variables
       community.sops.load_vars:
@@ -114,9 +114,9 @@
       ansible.builtin.assert:
         that:
           - ansible_facts['distribution'] == "Ubuntu"
-          - ansible_facts['distribution_version'] == "24.04"
+          - ansible_facts['distribution_version'] == "26.04"
           - ansible_facts['architecture'] == "x86_64"
-        fail_msg: "GitLab packages are pinned for Ubuntu 24.04 (noble) amd64."
+        fail_msg: "GitLab packages are pinned for Ubuntu 26.04 (resolute) amd64."
 
     - name: Load SOPS-encrypted GitLab variables
       community.sops.load_vars:
