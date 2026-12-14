@@ -25,7 +25,7 @@ mise trust
 mise install
 ```
 
-SOPS decrypts secrets with the age key at `age.key`. The Taskfile sets `KUBECONFIG`, `SOPS_AGE_KEY_FILE` and `TALOSCONFIG` from the repository root.
+SOPS decrypts secrets with the age key at `age.key`, which is gitignored. A copy is kept in 1Password; without it, no encrypted secret here can be decrypted, including the Talos secrets, so restore it from there before rebuilding anything. The Taskfile sets `KUBECONFIG`, `SOPS_AGE_KEY_FILE` and `TALOSCONFIG` from the repository root.
 
 ## Common tasks
 
