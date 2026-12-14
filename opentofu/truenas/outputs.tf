@@ -23,3 +23,9 @@ output "data_disk_ids" {
     name => "/dev/disk/by-id/virtio-${jsondecode(device.attributes).serial}"
   }
 }
+
+output "display_passwords" {
+  description = "SPICE console password for each VM, for a SPICE client. The HexOS and TrueNAS consoles fill it in themselves."
+  value       = { for name, p in random_password.display : name => p.result }
+  sensitive   = true
+}

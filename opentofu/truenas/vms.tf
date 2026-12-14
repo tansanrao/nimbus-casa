@@ -334,6 +334,41 @@ resource "truenas_vm_device" "nic" {
   })
 }
 
+# The SPICE console HexOS and TrueNAS open in the browser. HexOS connects
+# straight to the SPICE web port rather than through TrueNAS's /vm/display
+# proxy, so it binds to every address like the VMs HexOS creates, and the
+# password keeps the rest of the network out. The UIs fill it in; the
+# display_passwords output has them for a SPICE client.
+resource "random_password" "display" {
+  for_each = local.vms
+
+  length  = 24
+  special = false
+}
+
+resource "truenas_vm_device" "display" {
+  for_each = local.vms
+
+  vm    = truenas_vm.vm[each.key].id
+  order = 1300
+  attributes = jsonencode({
+    dtype      = "DISPLAY"
+    type       = "SPICE"
+    resolution = "1920x1080"
+    bind       = "0.0.0.0"
+    web        = true
+    # TrueNAS hands out the first free port when each device is created, so
+    # devices created together get the same one and their VMs refuse to
+    # start. Fixed ports from the address's last octet: .24 gets 5948/5949.
+    port     = 5900 + 2 * tonumber(split(".", each.value.address)[3])
+    web_port = 5901 + 2 * tonumber(split(".", each.value.address)[3])
+  })
+  # The provider keeps secrets out of attributes, which plans show. Bump the
+  # version to send a new password.
+  attributes_secrets_wo         = jsonencode({ password = random_password.display[each.key].result })
+  attributes_secrets_wo_version = 1
+}
+
 # Starts each VM once its devices exist, and restarts it when one changes.
 # A VM stopped outside OpenTofu, such as from HexOS, plans its way back to
 # running. A VM with running = false is created and left off.
@@ -343,10 +378,11 @@ resource "truenas_vm_power" "vm" {
   vm_id   = truenas_vm.vm[each.key].id
   running = each.value.running
   restart_triggers = {
-    root = truenas_vm_device.root[each.key].id
-    data = try(truenas_vm_device.data[each.key].id, "")
-    seed = truenas_vm_device.seed[each.key].id
-    nic  = truenas_vm_device.nic[each.key].id
+    root    = truenas_vm_device.root[each.key].id
+    data    = try(truenas_vm_device.data[each.key].id, "")
+    seed    = truenas_vm_device.seed[each.key].id
+    nic     = truenas_vm_device.nic[each.key].id
+    display = truenas_vm_device.display[each.key].id
   }
 
   # Destroying this resource leaves the VM running, and TrueNAS refuses to
