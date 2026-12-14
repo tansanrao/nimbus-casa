@@ -44,9 +44,6 @@ spec:
         - matchLabels:
             k8s:app.kubernetes.io/name: recyclarr
             k8s:io.kubernetes.pod.namespace: media
-        - matchLabels:
-            k8s:app.kubernetes.io/name: seerr
-            k8s:io.kubernetes.pod.namespace: media-services
       toPorts:
         - ports:
             - port: "80"
@@ -186,9 +183,6 @@ spec:
         - matchLabels:
             k8s:app.kubernetes.io/name: recyclarr
             k8s:io.kubernetes.pod.namespace: media
-        - matchLabels:
-            k8s:app.kubernetes.io/name: seerr
-            k8s:io.kubernetes.pod.namespace: media-services
       toPorts:
         - ports:
             - port: "80"
@@ -328,9 +322,6 @@ spec:
         - matchLabels:
             k8s:app.kubernetes.io/name: recyclarr
             k8s:io.kubernetes.pod.namespace: media
-        - matchLabels:
-            k8s:app.kubernetes.io/name: seerr
-            k8s:io.kubernetes.pod.namespace: media-services
       toPorts:
         - ports:
             - port: "80"

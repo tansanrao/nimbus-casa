@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Render GPU/storage charts and reject unpinned or unexpected publisher images.
+"""Render device-plugin/storage charts and reject unpinned or unexpected publisher images.
 
 Requires helm/yq/kustomize and registry access. --renovate-log also checks actual
 Renovate lookup coverage. --live checks running workloads and generated-image
@@ -13,12 +13,10 @@ import subprocess
 
 ROOT = Path(__file__).resolve().parents[1]
 APPS = ROOT / 'kubernetes/apps'
-TARGETS = ['kube-system/intel-gpu-plugin', 'kube-system/generic-device-plugin',
-           'kube-system/node-feature-discovery', 'kube-system/csi-driver-nfs',
+TARGETS = ['kube-system/generic-device-plugin', 'kube-system/csi-driver-nfs',
            'kube-system/snapshot-controller', 'openebs-system/openebs',
            'volsync-system/volsync']
-PUBLISHERS = ('intel/intel-gpu-plugin:', 'squat/generic-device-plugin:',
-              'registry.k8s.io/nfd/node-feature-discovery:', 'registry.k8s.io/sig-storage/',
+PUBLISHERS = ('squat/generic-device-plugin:', 'registry.k8s.io/sig-storage/',
               'quay.io/openebs/', 'docker.io/openebs/', 'quay.io/backube/volsync:')
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument('--renovate-log', type=Path)
@@ -89,7 +87,7 @@ for target in TARGETS:
         rendered = yaml(command(cli, input=json.dumps(spec['values'])))
         package_file = str(hrfile.relative_to(ROOT))
     else:
-        file = app / ('daemonset.yaml' if 'intel-gpu' in target else 'generic-device-plugin.yaml')
+        file = app / 'generic-device-plugin.yaml'
         rendered = read(file)
         package_file = str(file.relative_to(ROOT))
     refs = set(images(rendered))
@@ -109,13 +107,13 @@ if args.live:
         ns = p['metadata']['namespace'];name = p['metadata']['name']
         if p['metadata'].get('deletionTimestamp') or p.get('status', {}).get('phase') in ['Succeeded','Failed']:
             continue
-        selected = ns in ['openebs-system','volsync-system'] or (ns == 'kube-system' and name.startswith(('intel-gpu-plugin-','generic-device-plugin-','node-feature-discovery-','csi-nfs-','snapshot-controller-')))
+        selected = ns in ['openebs-system','volsync-system'] or (ns == 'kube-system' and name.startswith(('generic-device-plugin-','csi-nfs-','snapshot-controller-')))
         if selected:
             refs = set(images(p['spec']))
             check(refs, ns+'/'+name)
             assert refs <= all_refs, (name, 'unexpected runtime image', refs-all_refs)
             assert all(c.get('ready') for c in p.get('status',{}).get('containerStatuses',[])), name+' not Ready'
             checked += 1
-    assert checked >= 11, 'Missing expected GPU/storage workloads'
+    assert checked >= 7, 'Missing expected device-plugin/storage workloads'
     print('PASS', checked, 'live workloads, including generated-image settings')
 print('PASS', len(all_refs), 'distinct immutable image references')

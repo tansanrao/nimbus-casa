@@ -40,18 +40,6 @@
       prBodyNotes: ["PostgreSQL major stays 18. A major upgrade is an explicit image change that CloudNativePG runs offline with pg_upgrade; take a fresh base backup afterwards."],
     },
     {
-      description: "Review all Immich database image updates, including VectorChord changes",
-      matchPackageNames: ["ghcr.io/tensorchord/cloudnative-vectorchord"],
-      pinDigests: true,
-      automerge: false,
-      schedule: ["at any time"],
-      prPriority: 20,
-      // Tags are <pg major>.<pg minor>-<vchord version>, e.g. 18.6-1.1.1.
-      versioning: "regex:^(?<compatibility>18)\\.(?<major>\\d+)-(?<minor>\\d+)\\.(?<patch>\\d+)\\.(?<build>\\d+)$",
-      allowedVersions: "/^18\\.\\d+-\\d+\\.\\d+\\.\\d+$/",
-      prBodyNotes: ["PostgreSQL major stays 18. Ordering is PostgreSQL minor, then VectorChord major/minor/patch. A VectorChord change needs ALTER EXTENSION and may need vector index rebuilds; check Immich's supported range before merging."],
-    },
-    {
       description: "Review ParadeDB image updates",
       matchPackageNames: ["docker.io/paradedb/paradedb"],
       pinDigests: true,
@@ -79,14 +67,6 @@
       ],
     },
     {
-      description: "Pin official Seerr releases and require review of updates",
-      matchPackageNames: ["ghcr.io/seerr-team/seerr"],
-      pinDigests: true,
-      schedule: ["at any time"],
-      automerge: false,
-      prPriority: 10,
-    },
-    {
       description: "Pin GitOps and secret-controller dependencies and require review of updates",
       matchFileNames: [
         "kubernetes/apps/flux-system/flux-operator/**",
@@ -105,11 +85,9 @@
       pinDigests: false,
     },
     {
-      description: "Pin GPU and storage images and require review of privileged component updates",
+      description: "Pin device-plugin and storage images and require review of privileged component updates",
       matchFileNames: [
-        "kubernetes/apps/kube-system/intel-gpu-plugin/**",
         "kubernetes/apps/kube-system/generic-device-plugin/**",
-        "kubernetes/apps/kube-system/node-feature-discovery/**",
         "kubernetes/apps/kube-system/csi-driver-nfs/**",
         "kubernetes/apps/kube-system/snapshot-controller/**",
         "kubernetes/apps/openebs-system/openebs/**",

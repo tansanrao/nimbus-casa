@@ -51,14 +51,14 @@ def case(name, fn):
     x = copy.deepcopy(base)
     fn(x)
     cases.append((name, x))
-case('Immich item extraction', lambda x: x['spec'].update(dataFrom=[{'extract': {'key': 'immich'}}]))
+case('cross-app item extraction', lambda x: x['spec'].update(dataFrom=[{'extract': {'key': 'mealie'}}]))
 case('infrastructure item extraction', lambda x: x['spec'].update(dataFrom=[{'extract': {'key': 'garage'}}]))
 case('unknown ExternalSecret name', lambda x: x['metadata'].update(name='secret-isolation-negative-test'))
 case('cross-namespace contract reuse', lambda x: x['metadata'].update(namespace='kube-system'))
 case('arbitrary destination Secret', lambda x: x['spec']['target'].update(name='stolen-credentials'))
 case('alternate top-level store', lambda x: x['spec']['secretStoreRef'].update(name='database-postgres'))
 case('alternate store kind', lambda x: x['spec']['secretStoreRef'].update(kind='SecretStore'))
-case('remoteRef cross-app key', lambda x: x['spec'].update(data=[{'secretKey':'password','remoteRef':{'key':'immich'}}]))
+case('remoteRef cross-app key', lambda x: x['spec'].update(data=[{'secretKey':'password','remoteRef':{'key':'mealie'}}]))
 case('dataFrom discovery', lambda x: x['spec'].update(dataFrom=[{'find':{'name':{'regexp':'.*'}}}]))
 case('dataFrom store override', lambda x: x['spec'].update(dataFrom=[{'extract':{'key':'radarr'},'sourceRef':{'storeRef':{'name':'database-postgres','kind':'ClusterSecretStore'}}}]))
 case('data store override', lambda x: x['spec'].update(data=[{'secretKey':'password','remoteRef':{'key':'radarr'},'sourceRef':{'storeRef':{'name':'database-postgres','kind':'ClusterSecretStore'}}}]))
@@ -69,8 +69,7 @@ for name, obj in cases:
 for ns, sa, yes, no in [
     ('database','postgres-secret-reader','postgres-mealie','postgres-superuser'),
     ('authentik','database-secret-reader','auth-app','auth-superuser'),
-    ('media-database','database-secret-reader','media-radarr','media-backup-secret'),
-    ('immich','database-secret-reader','immich-db-app','immich-db-superuser')]:
+    ('media-database','database-secret-reader','media-radarr','media-backup-secret')]:
     identity = 'system:serviceaccount:' + ns + ':' + sa
     for secret, allowed in [(yes, True), (no, False)]:
         r = kube('auth','can-i','get','secret/'+secret,'-n',ns,'--as='+identity)

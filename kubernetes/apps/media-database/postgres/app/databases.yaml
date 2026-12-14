@@ -28,13 +28,3 @@ spec:
     name: media
   name: prowlarr_main
   owner: prowlarr
----
-apiVersion: postgresql.cnpg.io/v1
-kind: Database
-metadata:
-  name: media-jellystat
-spec:
-  cluster:
-    name: media
-  name: jellystat
-  owner: jellystat

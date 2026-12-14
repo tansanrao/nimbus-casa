@@ -6,11 +6,10 @@ Applications are split into namespaces with default-deny Cilium policies on ingr
 
 | Namespace | Workloads | Allowed connections |
 | --- | --- | --- |
-| `immich` | Immich server and ML, `immich-db`, Dragonfly | Gateway to server; server to its database, cache and ML; OAuth, geocoding and model downloads (including `us.aws.cdn.hf.co`) |
 | `media` | Radarr, Sonarr, Sonarr Anime, Prowlarr, Kapowarr, qBittorrent, SABnzbd, Recyclarr | Internet only through the VPN gateway; named app peers; `media-database`; internal gateway; NFS media library |
 | `media-vpn` | Gluetun pod gateway, admission webhook, split DNS | Three Mullvad relay IPs on UDP 51820; local DNS; VXLAN clients |
-| `media-database` | CloudNativePG `media` | Arr apps, Jellystat, operator, Garage |
-| `media-services` | Jellyfin, Seerr, Kavita, Jellystat | Public metadata services; Arr, Jellyfin and database peers; media library mounted read-only in Jellyfin and Kavita |
+| `media-database` | CloudNativePG `media` | Arr apps, operator, Garage |
+| `media-services` | Kavita | Public metadata services; media library mounted read-only |
 | `authentik` | authentik, LDAP outpost, CloudNativePG `auth` | Restricted Pod Security |
 | `mealie`, `miniflux` | One app each | Restricted Pod Security; database in `database/postgres` |
 | `links` | Links frontend, API, capture and email workers, migration Job, headless Chromium capture | Gateway to frontend to API; API and workers to `database/paradedb`; API and capture worker to capture; capture to public IPv4 on 80 and 443 only; API and email worker to the SMTP relay |
@@ -19,11 +18,11 @@ Applications are split into namespaces with default-deny Cilium policies on ingr
 
 Every CloudNativePG cluster also gets a policy from `kubernetes/components/cnpg`. It allows the operator, metrics scraping from `observability`, DNS, the API server and Garage (`s3.kbcb.tansanrao.net`). Port 5432 is opened by a separate policy next to each cluster.
 
-Immich ML has no application or database secret and cannot reach the database or cache. Media apps cannot reach Immich, other namespaces' databases, node addresses, the API server, the LAN or the NAS over the network.
+Media apps cannot reach other namespaces' databases, node addresses, the API server, the LAN or the NAS over the network.
 
 Pods reach NFS through volumes the node CSI driver mounts, so no pod needs network access to the NAS.
 
-Apps that sign in through authentik (in `immich`, `media-services`, `mealie`, `miniflux`, `links` and `papers`) reach it through Envoy external's backend port 10443, with the authentication hostname as TLS SNI, not through a LAN-wide exception. authentik reaches Links and Papers the same way, with SNI `links.${SECRET_DOMAIN}` and `papers.${SECRET_DOMAIN}`, for back-channel logout.
+Apps that sign in through authentik (in `media-services`, `mealie`, `miniflux`, `links` and `papers`) reach it through Envoy external's backend port 10443, with the authentication hostname as TLS SNI, not through a LAN-wide exception. authentik reaches Links and Papers the same way, with SNI `links.${SECRET_DOMAIN}` and `papers.${SECRET_DOMAIN}`, for back-channel logout.
 
 ## Media VPN
 
@@ -46,9 +45,9 @@ A Renovate regex manager updates the VPN sidecar image pinned in the admission p
 
 ## Legacy holds
 
-Five Kustomizations from before the move are suspended with `prune: false` and `deletionPolicy: Orphan`: `default/immich`, `media/jellyfin`, `media/jellystat`, `media/kavita` and `network/vpn-gateway`. Their HelmReleases are also suspended, and the workloads are scaled to zero. They keep the old PVCs (`media/jellyfin`, `media/kavita` and `default/immich-nfs-pvc`). The old VPN webhook registration has been removed.
+Two Kustomizations from before the move are suspended with `prune: false` and `deletionPolicy: Orphan`: `media/kavita` and `network/vpn-gateway`. Their HelmReleases are also suspended, and the workloads are scaled to zero. They keep the old `media/kavita` PVC. The old VPN webhook registration has been removed.
 
-Don't resume them. A second Immich server against the same NFS library would corrupt it, and a second VPN webhook would conflict with `media-vpn`. To retire them, remove them from Git in a reviewed change.
+Don't resume them. A second VPN webhook would conflict with `media-vpn`. To retire them, remove them from Git in a reviewed change.
 
 ## Verification
 
@@ -72,7 +71,6 @@ On 2026-10-31 that full run passed 31 checks ([results](workload-isolation-runti
 
 Not yet tested:
 
-- authenticated Immich upload and download;
 - killing only the Gluetun process or deleting `wg0`;
 - continuous leak checks across gateway restarts;
 - a physical restore of a PostgreSQL cluster from Garage.

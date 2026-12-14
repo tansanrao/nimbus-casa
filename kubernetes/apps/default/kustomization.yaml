@@ -7,4 +7,3 @@ components:
 resources:
   - ./namespace.yaml
   - ./smtp-relay/ks.yaml
-  - ./isolation-legacy.yaml

@@ -45,68 +45,12 @@ spec:
             "keys": "smtp-relay"
           },
           {
-            "namespace": "immich",
-            "name": "immich-db-secret",
-            "storeKind": "SecretStore",
-            "store": "immich-postgres",
-            "target": "immich-db-secret",
-            "keys": "immich-db-app"
-          },
-          {
-            "namespace": "immich",
-            "name": "immich-secret",
-            "storeKind": "ClusterSecretStore",
-            "store": "onepassword",
-            "target": "immich-secret",
-            "keys": "immich"
-          },
-          {
-            "namespace": "immich",
-            "name": "immich-db-backup",
-            "storeKind": "ClusterSecretStore",
-            "store": "onepassword",
-            "target": "immich-db-backup-secret",
-            "keys": "garage"
-          },
-          {
             "namespace": "media-database",
             "name": "media-backup",
             "storeKind": "ClusterSecretStore",
             "store": "onepassword",
             "target": "media-backup-secret",
             "keys": "garage"
-          },
-          {
-            "namespace": "media-services",
-            "name": "jellyfin-volsync",
-            "storeKind": "ClusterSecretStore",
-            "store": "onepassword",
-            "target": "jellyfin-volsync-secret",
-            "keys": "garage|volsync-garage-template"
-          },
-          {
-            "namespace": "media-services",
-            "name": "seerr-volsync",
-            "storeKind": "ClusterSecretStore",
-            "store": "onepassword",
-            "target": "seerr-volsync-secret",
-            "keys": "garage|volsync-garage-template"
-          },
-          {
-            "namespace": "media-services",
-            "name": "jellystat-db-secret",
-            "storeKind": "ClusterSecretStore",
-            "store": "media-postgres",
-            "target": "jellystat-db-secret",
-            "keys": "media-jellystat"
-          },
-          {
-            "namespace": "media-services",
-            "name": "jellystat-secret",
-            "storeKind": "ClusterSecretStore",
-            "store": "onepassword",
-            "target": "jellystat-secret",
-            "keys": "jellystat"
           },
           {
             "namespace": "media-services",

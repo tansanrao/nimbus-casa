@@ -11,12 +11,12 @@ Talos exposes the node's second NVMe as a raw volume at `/dev/disk/by-partlabel/
 
 | Data | Backed up by |
 | --- | --- |
-| App PVCs: `mealie/mealie`, `media-services/{jellyfin,kavita,seerr}`, `media/{kapowarr,qbittorrent,radarr,recyclarr,sabnzbd,sonarr,sonarr-anime}` | VolSync restic, hourly from a snapshot. Keeps 24 hourly and 7 daily. |
+| App PVCs: `mealie/mealie`, `media-services/kavita`, `media/{kapowarr,qbittorrent,radarr,recyclarr,sabnzbd,sonarr,sonarr-anime}` | VolSync restic, hourly from a snapshot. Keeps 24 hourly and 7 daily. |
 | CloudNativePG volumes (`<cluster>-1`, label `cnpg.io/cluster`) | Barman Cloud to Garage. See [ARCHITECTURE.md](../../../../ARCHITECTURE.md#kubernetes). |
-| NFS PVCs (`nfs-immich`, `nfs-mediastore`) | The NAS |
+| NFS PVCs (`nfs-mediastore`) | The NAS |
 | `observability/*` (Prometheus, Alertmanager, Grafana) | Nothing |
 
-`media/jellyfin` and `media/kavita` are the pre-isolation copies, kept with the suspended legacy Kustomizations. Their VolSync sources stopped on 2026-10-31.
+`media/kavita` is the pre-isolation copy, kept with its suspended legacy Kustomization. Its VolSync source stopped on 2026-10-31.
 
 Mealie kept its original PV when it moved namespaces. Its Kustomization pins `volumeName`; remove that patch only to restore onto a new PV. It has no restore-once ReplicationDestination, so nothing overwrites it on startup.
 

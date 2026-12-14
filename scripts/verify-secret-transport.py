@@ -2,7 +2,7 @@
 """Live admission/network/TLS tests. Creates temporary RBAC and a diagnostic pod.
 
 Mounts only the public Connect CA; never reads credential values. Requires kubectl
-and running Seerr/Mealie deployments. Removes test resources in finally blocks.
+and a running Mealie deployment. Removes test resources in finally blocks.
 """
 import subprocess,json
 
@@ -22,14 +22,24 @@ try:
 finally:
  k('delete','rolebinding,role',name,'-n',ns,'--ignore-not-found')
 # The diagnostic pod mounts only the public CA certificate and has no API token.
-# Seerr's image provides node.
-image=json.loads(k('get','deploy','seerr','-n','media-services','-o','json').stdout)['spec']['template']['spec']['containers'][0]['image']
-code=r'''const https=require('https'),fs=require('fs');
-const host='onepassword.external-secrets.svc.cluster.local';
-const ca=fs.readFileSync('/ca/ca.crt');
-function req(opts){return new Promise((resolve,reject)=>{const r=https.get({hostname:host,port:8443,path:'/heartbeat',timeout:5000,...opts},s=>{s.resume();resolve(s.statusCode)});r.on('error',reject);r.on('timeout',()=>r.destroy(new Error('timeout')))});}
-(async()=>{if(await req({ca})!==200)throw Error('heartbeat failed');console.log('PASS trusted CA and correct hostname');for(const opts of [{},{ca,servername:'wrong.invalid'}]){let rejected=false;try{await req(opts)}catch(e){if(!['UNABLE_TO_VERIFY_LEAF_SIGNATURE','SELF_SIGNED_CERT_IN_CHAIN','DEPTH_ZERO_SELF_SIGNED_CERT','ERR_TLS_CERT_ALTNAME_INVALID','UNABLE_TO_GET_ISSUER_CERT_LOCALLY'].includes(e.code))throw e;rejected=true}if(!rejected)throw Error('TLS accepted invalid trust/hostname')}console.log('PASS untrusted CA and wrong hostname rejected')})().catch(e=>{console.error(e.message);process.exitCode=1});'''
-pod={'apiVersion':'v1','kind':'Pod','metadata':{'name':name,'namespace':'external-secrets','labels':{'app.kubernetes.io/name':'external-secrets'}},'spec':{'restartPolicy':'Never','automountServiceAccountToken':False,'securityContext':{'runAsNonRoot':True,'runAsUser':1000,'runAsGroup':1000,'seccompProfile':{'type':'RuntimeDefault'}},'containers':[{'name':'probe','image':image,'command':['node','-e',code],'securityContext':{'allowPrivilegeEscalation':False,'capabilities':{'drop':['ALL']},'readOnlyRootFilesystem':True},'volumeMounts':[{'name':'ca','mountPath':'/ca','readOnly':True}]}],'volumes':[{'name':'ca','secret':{'secretName':'onepassword-tls','items':[{'key':'ca.crt','path':'ca.crt'}]}}]}}
+# Mealie's image provides Python.
+image=json.loads(k('get','deploy','mealie','-n','mealie','-o','json').stdout)['spec']['template']['spec']['containers'][0]['image']
+code=r'''import socket,ssl
+host='onepassword.external-secrets.svc.cluster.local'
+def req(ctx,sni=host):
+    with ctx.wrap_socket(socket.create_connection((host,8443),5),server_hostname=sni) as s:
+        s.sendall(f'GET /heartbeat HTTP/1.1\r\nHost: {host}\r\nConnection: close\r\n\r\n'.encode())
+        return int(s.recv(64).split()[1])
+trusted=ssl.create_default_context(cafile='/ca/ca.crt')
+assert req(trusted)==200,'heartbeat failed'
+print('PASS trusted CA and correct hostname')
+for ctx,sni in ((ssl.create_default_context(),host),(trusted,'wrong.invalid')):
+    try:req(ctx,sni)
+    except ssl.SSLCertVerificationError:continue
+    raise SystemExit('TLS accepted invalid trust/hostname')
+print('PASS untrusted CA and wrong hostname rejected')
+'''
+pod={'apiVersion':'v1','kind':'Pod','metadata':{'name':name,'namespace':'external-secrets','labels':{'app.kubernetes.io/name':'external-secrets'}},'spec':{'restartPolicy':'Never','automountServiceAccountToken':False,'securityContext':{'runAsNonRoot':True,'runAsUser':1000,'runAsGroup':1000,'seccompProfile':{'type':'RuntimeDefault'}},'containers':[{'name':'probe','image':image,'command':['python3','-c',code],'securityContext':{'allowPrivilegeEscalation':False,'capabilities':{'drop':['ALL']},'readOnlyRootFilesystem':True},'volumeMounts':[{'name':'ca','mountPath':'/ca','readOnly':True}]}],'volumes':[{'name':'ca','secret':{'secretName':'onepassword-tls','items':[{'key':'ca.crt','path':'ca.crt'}]}}]}}
 try:
  apply(pod)
  r=k('wait','pod/'+name,'-n','external-secrets','--for=jsonpath={.status.phase}=Succeeded','--timeout=45s')

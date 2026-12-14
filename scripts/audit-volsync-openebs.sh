@@ -19,16 +19,8 @@ exclude_reason() {
   local name="$2"
 
   case "${namespace}/${name}" in
-    default/immich-nfs-pvc)
-      printf '%s\n' "Backed up outside VolSync on the Immich NFS path"
-      return 0
-      ;;
     media/mediastore-nfs-pvc)
       printf '%s\n' "Backed up outside VolSync on the mediastore NFS path"
-      return 0
-      ;;
-    media/jellystat)
-      printf '%s\n' "Jellystat is stateless here; the chart only mounts emptyDir storage"
       return 0
       ;;
   esac

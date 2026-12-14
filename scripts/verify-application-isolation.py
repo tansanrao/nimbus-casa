@@ -37,7 +37,6 @@ def svc(ns, name):
     return get('service', name, '-n', ns)['spec']['clusterIP']
 
 api = svc('default', 'kubernetes')
-immich = svc('immich', 'immich-server')
 sonarr = svc('media', 'sonarr')
 app_ips = {a: svc(a, 'authentik-server' if a == 'authentik' else a) for a in APPS}
 ports = {'authentik': 80, 'mealie': 9000, 'miniflux': 80}
@@ -79,7 +78,7 @@ def probe(app):
         if not worker and not database:
             check(app + '/' + p['metadata']['name'] + ' has no API token', spec.get('automountServiceAccountToken') is False and not any(s.get('serviceAccountToken') for v in spec.get('volumes', []) for s in v.get('projected', {}).get('sources', [])))
     targets = [(auth_db,5432,app == 'authentik'), (shared_db,5432,app in ('mealie','miniflux'))] + [(h,p,True) for h,p in extras[app]]
-    targets += [(api,443,False), ('10.10.40.40',6443,False), ('10.10.40.10',2049,False), (immich,2283,False), (sonarr,8989,False)]
+    targets += [(api,443,False), ('10.10.40.40',6443,False), ('10.10.40.10',2049,False), (sonarr,8989,False)]
     targets += [(app_ips[a],ports[a],False) for a in APPS if a != app]
     labels = {'app.kubernetes.io/name':app,'app.kubernetes.io/controller':'main'}
     if app == 'authentik':
@@ -98,7 +97,7 @@ def probe(app):
 with ThreadPoolExecutor(max_workers=4) as pool:
     list(pool.map(probe, APPS))
 identity = 'system:serviceaccount:authentik:authentik'
-for namespace, allowed in [('authentik', True), ('default', False), ('immich', False), ('database', False)]:
+for namespace, allowed in [('authentik', True), ('default', False), ('database', False)]:
     r = kube('auth','can-i','create','deployments','-n',namespace,'--as='+identity)
     check('Authentik worker deployment permission in '+namespace, (r.stdout.strip() == 'yes') == allowed)
 print('Application namespace isolation checks passed')

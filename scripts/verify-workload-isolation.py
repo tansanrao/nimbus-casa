@@ -85,13 +85,7 @@ def local(stage):
 
 public('baseline', True)
 local('baseline')
-immich_server = get('service', 'immich-server', 'immich')['spec']['clusterIP']
-immich_cache = get('service', 'immich-cache', 'immich')['spec']['clusterIP']
-r = kubectl('get', 'pods', '-n', 'immich', '-l', 'cnpg.io/cluster=immich-db,cnpg.io/instanceRole=primary', '-o', 'json')
-r.check_returncode()
-immich_db = json.loads(r.stdout)['items'][0]['status']['podIP']
-for name, target, port in [('Immich server', immich_server, 2283), ('Immich cache', immich_cache, 6379),
-                           ('Immich database pod', immich_db, 5432), ('API service', '10.43.0.1', 443),
+for name, target, port in [('API service', '10.43.0.1', 443),
                            ('node API', '10.10.40.40', 6443), ('NAS network service', '10.10.40.10', 2049)]:
     tcp(name + ' denied', target, port, False)
 

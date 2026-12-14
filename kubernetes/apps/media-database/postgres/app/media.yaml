@@ -1,5 +1,5 @@
 ---
-# Media applications: Radarr, Sonarr, Sonarr Anime, Prowlarr and Jellystat.
+# Media applications: Radarr, Sonarr, Sonarr Anime and Prowlarr.
 # To add an application: add a role secret, a managed role and a Database.
 apiVersion: postgresql.cnpg.io/v1
 kind: Cluster
@@ -47,11 +47,6 @@ spec:
         login: true
         passwordSecret:
           name: media-prowlarr
-      - name: jellystat
-        ensure: present
-        login: true
-        passwordSecret:
-          name: media-jellystat
   plugins:
     - name: barman-cloud.cloudnative-pg.io
       isWALArchiver: true

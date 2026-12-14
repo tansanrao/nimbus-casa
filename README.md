@@ -62,6 +62,5 @@ Run `scripts/check-postgres.py --live` and the `scripts/verify-*.py` scripts aga
 
 - [Workload isolation](docs/workload-isolation.md)
 - [OpenEBS LVM and VolSync](kubernetes/apps/openebs-system/openebs/README.md)
-- [Intel GPU](kubernetes/apps/kube-system/intel-gpu-plugin/README.md)
 - [VMs on the NAS](opentofu/truenas/README.md)
 - [Ansible hosts](ansible/README.md)

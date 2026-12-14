@@ -11,7 +11,7 @@ import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
 APPS = ROOT / 'kubernetes/apps'
-ZONES = ('media', 'media-services', 'media-vpn', 'media-database', 'immich')
+ZONES = ('media', 'media-services', 'media-vpn', 'media-database')
 UNTRUSTED = ('radarr', 'sonarr', 'sonarr-anime', 'prowlarr', 'kapowarr',
              'qbittorrent', 'sabnzbd', 'recyclarr')
 
@@ -57,7 +57,6 @@ for app in UNTRUSTED:
                 'media', 'media-vpn', 'media-database', 'kube-system')
     assert endpoint_allowed('media', app, 'media-vpn', 'pod-gateway', 4789)
     assert endpoint_allowed('media', app, 'media-vpn', 'media-dns', 1053)
-    assert not endpoint_allowed('media', app, 'immich', 'immich', 2283)
     assert not endpoint_allowed('media', app, 'network', 'envoy', 443)
     hr = one(APPS / 'media' / app / 'app/helmrelease.yaml')['spec']
     pod = hr['values']['defaultPodOptions']
@@ -69,8 +68,6 @@ for app in UNTRUSTED:
 for app in ('radarr', 'sonarr', 'sonarr-anime', 'kapowarr'):
     assert endpoint_allowed('media', app, 'media', 'qbittorrent', 8080)
     assert endpoint_allowed('media', app, 'media', 'sabnzbd', 80)
-assert endpoint_allowed('media-services', 'seerr', 'media', 'radarr', 80)
-assert not endpoint_allowed('media', 'qbittorrent', 'media-services', 'jellyfin', 8096)
 
 vpn = one(APPS / 'media-vpn/vpn-gateway/app/helmrelease.yaml')['spec']
 values = vpn['values']
@@ -99,22 +96,19 @@ for rule in policies['media-vpn']['gateway']['egress']:
 # Preserve old Flux inventories; the parent's default patch must not override Orphan.
 parent = one(ROOT / 'kubernetes/flux/cluster/ks.yaml')
 assert parent['spec']['patches'][0]['target']['labelSelector'] == '!isolation.nimbus.casa/legacy-hold'
-for ns in ('default', 'media', 'network'):
+for ns in ('media', 'network'):
     for hold in read(APPS / ns / 'isolation-legacy.yaml'):
         assert hold['spec']['suspend'] is True
         assert hold['spec']['prune'] is False
         assert hold['spec']['deletionPolicy'] == 'Orphan'
         assert hold['metadata']['labels']['isolation.nimbus.casa/legacy-hold'] == 'true'
 
-immich = one(APPS / 'immich/immich/app/helmrelease.yaml')['spec']['values']
-assert 'envFrom' not in immich['controllers']['machine-learning']['containers']['app']
-assert 'superuser' not in (APPS / 'immich/immich/app/externalsecret.yaml').read_text()
-for path in ('immich/database/app/immich-db.yaml', 'media-database/postgres/app/media.yaml'):
+for path in ('media-database/postgres/app/media.yaml',):
     spec = one(APPS / path)['spec']
     assert not spec.get('enableSuperuserAccess')
     assert 'LoadBalancer' not in json.dumps(spec.get('managed', {}).get('services', {}))
     assert any(p['name'] == 'barman-cloud.cloudnative-pg.io' and p.get('isWALArchiver') for p in spec['plugins'])
-for app in ('jellyfin', 'kavita'):
+for app in ('kavita',):
     text = (APPS / 'media-services' / app / 'app/helmrelease.yaml').read_text()
     assert 'readOnly: true' in text and 'media-services-nfs-pvc' in text
 

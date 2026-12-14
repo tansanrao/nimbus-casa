@@ -21,9 +21,6 @@ spec:
         - matchLabels:
             k8s:app.kubernetes.io/name: prowlarr
             k8s:io.kubernetes.pod.namespace: media
-        - matchLabels:
-            k8s:app.kubernetes.io/name: jellystat
-            k8s:io.kubernetes.pod.namespace: media-services
       toPorts:
         - ports:
             - port: "5432"

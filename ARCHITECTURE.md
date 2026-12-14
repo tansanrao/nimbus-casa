@@ -82,21 +82,22 @@ Flux reconciles `kubernetes/` from this repository. Talos 1.14 runs Kubernetes 1
 Storage:
 
 - `openebs-lvm`: thin-provisioned LVM on the node's data disk, a zvol on the NAS's single-NVMe `fast-unsafe` pool. Application PVCs are backed up by VolSync with restic. See the [OpenEBS runbook](kubernetes/apps/openebs-system/openebs/README.md).
-- `nfs-immich` and `nfs-mediastore`: TrueNAS NFS exports, backed up on the NAS.
+- `nfs-mediastore`: a TrueNAS NFS export, backed up on the NAS.
 
 Databases run in Kubernetes, managed by operators:
 
 | CloudNativePG cluster | Databases |
 | --- | --- |
 | `authentik/auth` | authentik |
-| `media-database/media` | Radarr, Sonarr, Sonarr Anime, Prowlarr, Jellystat |
-| `immich/immich-db` | Immich (VectorChord image) |
+| `media-database/media` | Radarr, Sonarr, Sonarr Anime, Prowlarr |
 | `database/postgres` | Mealie, Miniflux |
 | `database/paradedb` | Links (with `pg_search` and `vector`); an empty `app` database for upcoming apps |
 
 All clusters run PostgreSQL 18 with one instance. The Barman Cloud plugin archives WAL continuously and takes a base backup daily at 07:00 UTC to `s3://crunchy-pgo/cnpg/<cluster>/` on Garage, kept for 14 days. Off-site copies come from replicating Garage as a whole, which is not set up yet. `scripts/check-postgres.py --live` checks cluster health, WAL archiving and backup age.
 
-Dragonfly in `database` and `immich` provides the Redis-compatible cache.
+Dragonfly in `database` provides the Redis-compatible cache.
+
+Jellyfin and Immich run on the NAS as HexOS apps with the Arc GPU and local accounts, so they keep working while k8s0 is down. Seerr and Jellystat run there too, next to Jellyfin.
 
 ## Configuration layers
 
