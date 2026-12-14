@@ -120,4 +120,16 @@ Secrets in `group_vars/gitlab.sops.yml`:
 
 The Garage key is named `gitlab0`. It has read and write, but not owner, on the ten `gitlab-*` buckets and cannot create buckets. Garage has no prefix policies, so a new bucket needs its own grant. It was created with the Garage admin API on `http://10.10.40.10:30190` (`/v2/CreateKey`, `/v2/CreateBucket`, `/v2/AllowBucketKey`). To rotate it, create a new key with the same grants, update `garage` in SOPS, rerun the play, then delete the old key.
 
+### Restoring onto a new host
+
+The play builds an empty instance. Repositories and PostgreSQL live on the data disk and come back only from a `gitlab-backup` tar. Everything in object storage stays in Garage and needs no restore. The backup must come from the same `gitlab_version`, and `gitlab_secrets_json` must be the file from when the backup was taken.
+
+1. Run the play, then copy the tar from `gitlab-backups` in Garage (or `tank/migration/gitlab-backups` on the NAS) to `/var/opt/gitlab/backups/` and `chown git:git` it.
+2. `gitlab-ctl stop puma && gitlab-ctl stop sidekiq`
+3. `gitlab-backup restore BACKUP=<id>`, where `<id>` is the file name without `_gitlab_backup.tar`. Answer yes to both prompts.
+4. `gitlab-ctl reconfigure && gitlab-ctl restart`
+5. Check with `gitlab-rake gitlab:check SANITIZE=true` and `gitlab-rake gitlab:doctor:secrets`, then sign in and open a project, a pipeline's artifacts and a registry image.
+
+Restore before 07:00 UTC, or the nightly backup of the empty instance lands in `gitlab-backups`.
+
 `gitlab-backups` has a lifecycle rule, `expire-backups-after-14-days`, that deletes backups 14 days after upload and aborts multipart uploads left incomplete for a day. gitlab0 keeps two days of local copies. The rule lives in Garage, not in this repository, and only a bucket owner can change it, which the `gitlab0` key is not. To change it, create a temporary key with owner on `gitlab-backups`, send `PUT /gitlab-backups?lifecycle` with a `Content-MD5` header, then delete the key.
