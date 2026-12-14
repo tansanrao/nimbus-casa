@@ -6,7 +6,7 @@ Configures the hosts outside Kubernetes. All of them run UTC.
 | --- | --- | --- |
 | `vps` | `gw0.kiad.tansanrao.net` (user `root`) | ssh_access, common, firewall, wireguard, acme_certificate, haproxy, gatus, monitoring_agent |
 | `connector` | `connector0`, `10.10.40.21` (user `ubuntu`) | ssh_access, common, firewall, wireguard, haproxy, monitoring_agent |
-| `nexus_kb` | `nexus-kb`, `10.10.40.23` (user `ubuntu`) | ssh_access, common, docker, nexus, monitoring_agent |
+| `nexus_kb` | `nexus-kb`, `10.10.40.23` (user `ubuntu`) | ssh_access, common, docker, nexus, cloudflared, monitoring_agent |
 | `gitlab` | `gitlab0`, `10.10.40.24` port 2022 (user `ubuntu`) | ssh_access, common, firewall, haproxy, gitlab, monitoring_agent |
 
 The VPS also runs `floating_ip`, which keeps GitLab's Floating IP on `eth0`.
@@ -75,13 +75,14 @@ The play requires Ubuntu 26.04 amd64 and waits for cloud-init to finish. Docker 
 
 The `nexus` role checks out `nexus_revision` from `group_vars/nexus_kb.yml` into `/opt/nexus/app` and builds images tagged with that revision. It then starts ParadeDB, runs migrations and starts the API, worker and web containers. The web listener binds to `127.0.0.1:8080` and PostgreSQL to `127.0.0.1:5432`. To reach the web listener from a workstation, use `ssh -N -L 8080:127.0.0.1:8080 ubuntu@10.10.40.23`.
 
-The role does not manage ingress. A Cloudflare tunnel, configured separately, forwards `app.nexus-kb.com` to the web listener.
+The `cloudflared` role runs the Cloudflare tunnel `nexus-kb-prod`, which forwards `app.nexus-kb.com` to the web listener. It installs `cloudflared` from Cloudflare's apt repository and runs it from a systemd unit with the token in `/etc/cloudflared/token`. The tunnel's routes live in the Cloudflare dashboard, not here. The role is skipped when `nexus_app_enabled` is false, so a host being restored does not publish an empty app.
 
 Mailing lists are mirrored with `grokmirror` every four hours from cron. `roles/nexus/files/grokmirror.conf` lists the ten mirrored Linux lists and excludes `/git/*`. `/opt/nexus/mainline.git` tracks Linux mainline. The old `/opt/nexus/lore/git` directory is kept offline as rollback data.
 
 Secrets in `group_vars/nexus_kb.sops.yml`:
 
 - `postgres_password`. Changing it does not change the password of an existing PostgreSQL role; change that in the database as well.
+- `cloudflared_token`: the token of the `nexus-kb-prod` tunnel, from the Cloudflare dashboard. To rotate it, replace the value and rerun the play; the role restarts `cloudflared`.
 - `admin_token`: 64 lowercase hex characters from `openssl rand -hex 32`. The API and worker receive it as `NEXUS_ADMIN_TOKEN`, and every `/api/v1/admin/` route requires it. To rotate it, change the value and rerun the play.
 
 Deployments run under `/run/lock/nexus-grokmirror.lock`. The deploy script installs `/opt/nexus/nexus.env` and `/etc/default/nexus` (root, mode 0600), runs migrations and starts the stack. It then checks the public API, that the admin API rejects requests without a token, and that it accepts the token. There is no automatic rollback. If a deploy fails, check the containers and rerun the play.

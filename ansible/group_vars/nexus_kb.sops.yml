@@ -1,5 +1,6 @@
 postgres_password: ENC[AES256_GCM,data:YgMxD13DqMCo0PmSKZx5Z/KOaqfLhMuGyhMkImoHL1a20X5rRgEyI0AogV6hQH4MJs3s0OGPDe7E1oTbVg3dhw==,iv:ArYQDyr05GuB0xJs13m7P8NbXSJnHXPa3VHtFfLkEaQ=,tag:K+AJN/1MKyTMP1geg2VZQg==,type:str]
 admin_token: ENC[AES256_GCM,data:kZa1pVGj69Gjm+vv8BHT4Pe5sXkjXejINNiJ0HI0+gly6Pev4tJHmmyiNQbPV9grWua81Tqr+L2uROt7cVX+iQ==,iv:PD46cUOqNGDuB+Zgnvley9WN7HDalvW2neKIP6YHJgs=,tag:pOODPC19JtbzWvZBWQCOlg==,type:str]
+cloudflared_token: ENC[AES256_GCM,data:Qs3L2JBF/RX63BjjBbqtJ93Eq92affwZNd3bS3GLwc37ro2xEUdar8YqSkvc3Iu+y8E2wweRcIEcGpSg4FvLiICB1/aHJdnFGsjH2JFUb0s97V9ghS7EkS+eI/xKRwRhVDQ5TrerjFY/sq5LjBA3O7G/FrjxT3R1b/PoTNB5Oa/gY1pG032yqXTklocIMikb7VW2U7dLs2T2zrRCekP+5QOBC74Zy82mU7EfX0mKU+qhEaMfYOkSKg==,iv:orR2YbY8Jwr5BicFSR10iZt9JmheWeZPb0eArcwuT3g=,tag:ZiY9QbYeyQnPIcxuu8TGnQ==,type:str]
 sops:
   age:
     - enc: |
@@ -11,8 +12,8 @@ sops:
         wU42KzIIALVur1iG4DKElAIYyXhexEZBnqo+WCQIQebpshIUjGMJ3g==
         -----END AGE ENCRYPTED FILE-----
       recipient: age1dc9236rsea7k8gtqttxfr832cz3s5k6rx37cqvuxe0432ud22yqsf9mhqe
-  lastmodified: "2026-09-29T20:58:07Z"
-  mac: ENC[AES256_GCM,data:0tUe1lfAxPb5gESqiNpAZA82O1VKYx+d78Vh3GeKqtyYC4dxhpZ7ZX08RCaLiPOnOcF8VSUKIcYIxCcXUr2BXDEPChsfhP7/pJiicF/I7vZvarvdkVANVv2YXqfimKvxHBSRyaEY3eQi0DqhnYiT3rLn+awcAUpC8XKVP2qr4lM=,iv:7kndVc8YpZO/W8qaNrRhO6An3eB/0rR8e5tOeCEhc0M=,tag:0ZAn/WXk0cPHj2s3NOq8RA==,type:str]
+  lastmodified: "2026-12-14T19:19:55Z"
+  mac: ENC[AES256_GCM,data:21UeU9YpVlkLaYQ8YGU7AqjxZoqgMKiiPbbdLFgN7651u54WEC/qbitxZhI0uEX6dkaS2j2wJ4LPcY2VEJRxapKaMQ5DMBZgo1r2CLEwMg1whhisdhCwAvV6l7v/wZhwC/1cpS9gF0L2zJRDA6xlM/PnV54ms9tK9VYt790Gezw=,iv:cVrnak1bMmM/tsS/hzebNyGDgoWnYcIX8+o3lGQHC+M=,tag:7EBUPb2MsXPT2AwU6Mvu/g==,type:str]
   mac_only_encrypted: true
   unencrypted_suffix: _unencrypted
   version: 3.13.3

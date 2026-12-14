@@ -102,6 +102,11 @@
     - role: common
     - role: docker
     - role: nexus
+    # Publishes app.nexus-kb.com, so only once the application runs.
+    - role: cloudflared
+      vars:
+        cloudflared_token: "{{ nexus_sops_secrets.cloudflared_token }}"
+      when: nexus_app_enabled | default(true) | bool
     - role: monitoring_agent
 
 - name: Configure GitLab hosts
