@@ -1,0 +1,2 @@
+# The bridge on HOMELAB that holds the NAS address, so VMs can reach the NAS.
+nic_attach = "br1"

@@ -42,6 +42,11 @@
   gather_facts: true
 
   pre_tasks:
+    - name: Wait for cloud-init to finish
+      ansible.builtin.command: cloud-init status --wait
+      changed_when: false
+      when: not ansible_check_mode
+
     - name: Load SOPS-encrypted connector variables
       community.sops.load_vars:
         file: "{{ playbook_dir }}/group_vars/connector.sops.yml"

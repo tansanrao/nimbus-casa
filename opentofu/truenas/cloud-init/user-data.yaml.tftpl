@@ -30,16 +30,20 @@ users:
 %{ for key in ssh_authorized_keys ~}
       - ${key}
 %{ endfor ~}
+%{ if ssh_port != 22 ~}
 write_files:
-  # Port 22 belongs to gitlab-sshd behind HAProxy; admin OpenSSH listens here.
+  # Port 22 belongs to a service on this host; admin OpenSSH listens here.
+  # Ansible's common role writes the same file.
   - path: /etc/ssh/sshd_config.d/91-ansible-listen.conf
     owner: root:root
     permissions: "0644"
     content: |
       Port ${ssh_port}
+%{ endif ~}
 runcmd:
+%{ if ssh_port != 22 ~}
   - systemctl daemon-reload
   - systemctl restart ssh.socket
+%{ endif ~}
   - systemctl enable --now qemu-guest-agent
   - systemctl enable --now chrony
-  - touch /var/lib/cloud/instance/gitlab-cloud-init.done

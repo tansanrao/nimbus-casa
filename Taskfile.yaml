@@ -7,7 +7,7 @@ shopt: [globstar]
 vars:
   ANSIBLE_DIR: '{{.ROOT_DIR}}/ansible'
   BOOTSTRAP_DIR: '{{.ROOT_DIR}}/bootstrap'
-  OPENTOFU_PROXMOX_DIR: '{{.ROOT_DIR}}/opentofu/proxmox'
+  OPENTOFU_DIR: '{{.ROOT_DIR}}/opentofu/truenas'
   KUBERNETES_DIR: '{{.ROOT_DIR}}/kubernetes'
   SCRIPTS_DIR: '{{.ROOT_DIR}}/scripts'
   TALOS_DIR: '{{.ROOT_DIR}}/talos'
@@ -71,47 +71,53 @@ tasks:
 
   opentofu:fmt:
     desc: Format OpenTofu configuration
-    cmd: tofu -chdir={{.OPENTOFU_PROXMOX_DIR}} fmt -recursive
+    cmd: tofu -chdir={{.OPENTOFU_DIR}} fmt -recursive
     preconditions:
-      - test -d {{.OPENTOFU_PROXMOX_DIR}}
+      - test -d {{.OPENTOFU_DIR}}
       - which tofu
 
   opentofu:fmt-check:
     desc: Check OpenTofu formatting
-    cmd: tofu -chdir={{.OPENTOFU_PROXMOX_DIR}} fmt -check -recursive
+    cmd: tofu -chdir={{.OPENTOFU_DIR}} fmt -check -recursive
     preconditions:
-      - test -d {{.OPENTOFU_PROXMOX_DIR}}
+      - test -d {{.OPENTOFU_DIR}}
       - which tofu
 
   opentofu:init:
-    desc: Initialize OpenTofu Proxmox configuration
-    cmd: tofu -chdir={{.OPENTOFU_PROXMOX_DIR}} init
+    desc: Initialize OpenTofu TrueNAS configuration
+    cmd: tofu -chdir={{.OPENTOFU_DIR}} init
     preconditions:
-      - test -d {{.OPENTOFU_PROXMOX_DIR}}
+      - test -d {{.OPENTOFU_DIR}}
       - which tofu
 
   opentofu:validate:
-    desc: Validate OpenTofu Proxmox configuration
+    desc: Validate OpenTofu TrueNAS configuration
     deps: [opentofu:init]
-    cmd: tofu -chdir={{.OPENTOFU_PROXMOX_DIR}} validate
+    cmd: tofu -chdir={{.OPENTOFU_DIR}} validate
     preconditions:
-      - test -d {{.OPENTOFU_PROXMOX_DIR}}
+      - test -d {{.OPENTOFU_DIR}}
       - which tofu
 
   opentofu:plan:
-    desc: Plan OpenTofu Proxmox changes
+    desc: Plan OpenTofu TrueNAS VM changes
+    dotenv: ['{{.PRIVATE_DIR}}/truenas.env']
     deps: [opentofu:init]
-    cmd: tofu -chdir={{.OPENTOFU_PROXMOX_DIR}} plan
+    cmd: tofu -chdir={{.OPENTOFU_DIR}} plan
     preconditions:
-      - test -d {{.OPENTOFU_PROXMOX_DIR}}
+      - test -d {{.OPENTOFU_DIR}}
+      - sh: test -f {{.PRIVATE_DIR}}/truenas.env
+        msg: Put TRUENAS_ENDPOINT and TRUENAS_API_KEY in .private/truenas.env (see opentofu/truenas/README.md)
       - which tofu
 
   opentofu:apply:
-    desc: Apply OpenTofu Proxmox changes
+    desc: Apply OpenTofu TrueNAS VM changes
+    dotenv: ['{{.PRIVATE_DIR}}/truenas.env']
     deps: [opentofu:init]
-    cmd: tofu -chdir={{.OPENTOFU_PROXMOX_DIR}} apply
+    cmd: tofu -chdir={{.OPENTOFU_DIR}} apply
     preconditions:
-      - test -d {{.OPENTOFU_PROXMOX_DIR}}
+      - test -d {{.OPENTOFU_DIR}}
+      - sh: test -f {{.PRIVATE_DIR}}/truenas.env
+        msg: Put TRUENAS_ENDPOINT and TRUENAS_API_KEY in .private/truenas.env (see opentofu/truenas/README.md)
       - which tofu
 
   runner:deploy:

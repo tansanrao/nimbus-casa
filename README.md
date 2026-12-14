@@ -10,7 +10,7 @@ Infrastructure as code for the Nimbus Casa homelab: a single-node Talos Kubernet
 | `talos/` | talhelper configuration and patches for `k8s0` |
 | `talos-runner/` | talhelper configuration for `runner0` and its gitlab-runner helmfile |
 | `bootstrap/` | One-time cluster bootstrap resources |
-| `opentofu/proxmox/` | VMs created on Proxmox (`connector0`, `nexus-kb`, `gitlab0`, `runner0`) |
+| `opentofu/truenas/` | VMs created on the NAS (`connector0`, `nexus-kb`, `gitlab0`) |
 | `ansible/` | Configuration for the VPS, `connector0`, `nexus-kb` and `gitlab0` |
 | `scripts/` | Static checks and live verification scripts |
 | `docs/` | Runbooks and isolation notes |
@@ -63,5 +63,5 @@ Run `scripts/check-postgres.py --live` and the `scripts/verify-*.py` scripts aga
 - [Workload isolation](docs/workload-isolation.md)
 - [OpenEBS LVM and VolSync](kubernetes/apps/openebs-system/openebs/README.md)
 - [Intel GPU](kubernetes/apps/kube-system/intel-gpu-plugin/README.md)
-- [Proxmox and OpenTofu](opentofu/proxmox/README.md)
+- [VMs on the NAS](opentofu/truenas/README.md)
 - [Ansible hosts](ansible/README.md)

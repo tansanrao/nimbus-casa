@@ -78,3 +78,6 @@ override.tf.json
 
 !/ansible/group_vars/nexus_kb.yml
 !/ansible/group_vars/gitlab.yml
+
+# OpenTofu VM media cache (cloud images)
+/opentofu/truenas/.cache/

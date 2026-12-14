@@ -8,25 +8,24 @@ Last updated: 2026-11-15
 
 | Host | Address | Role | Managed by |
 | --- | --- | --- | --- |
-| Proxmox | `10.10.1.20` (MGMT only) | Hypervisor for every VM below | Manual; exporters by `ansible/` |
-| TrueNAS Scale (`sandcrawler`) | `10.10.40.10` | NAS (PCI-passthrough disks), NFS exports, Garage S3 | Manual |
+| HexOS on TrueNAS 25.10 (`sandcrawler`) | `10.10.40.10` | Bare-metal NAS, NFS exports and hypervisor for every VM below. TrueNAS's interface is on ports 81 and 444 | Manual; VMs by `opentofu/` |
 | `k8s0` | `10.10.40.40` | Single-node Talos Kubernetes cluster | `talos/`, `kubernetes/` |
 | `connector0` | `10.10.40.21` | WireGuard and HAProxy endpoint for the VPS | `opentofu/`, `ansible/` |
-| `nexus-kb` | `10.10.40.23` | Ubuntu 24.04 host for the Nexus application | `opentofu/`, `ansible/` |
-| `gitlab0` | `10.10.40.24` | GitLab EE (Omnibus) on Ubuntu 24.04: `code.twicecooked.software` and `registry.twicecooked.software` | `opentofu/`, `ansible/` |
-| `runner0` | `10.10.40.25` | Single-node Talos cluster running gitlab-runner. Untrusted CI jobs | `opentofu/`, `talos-runner/` |
+| `nexus-kb` | `10.10.40.23` | Ubuntu 26.04 host for the Nexus application | `opentofu/`, `ansible/` |
+| `gitlab0` | `10.10.40.24` | GitLab EE (Omnibus) on Ubuntu 26.04: `code.twicecooked.software` and `registry.twicecooked.software` | `opentofu/`, `ansible/` |
+| `runner0` | `10.10.40.25` | Single-node Talos cluster running gitlab-runner. Untrusted CI jobs | `talos-runner/` |
 | `gw0.kiad.tansanrao.net` | Hetzner | Public edge: HAProxy, WireGuard, Gatus | `ansible/` |
 
-There is one Proxmox host, so it is the largest single point of failure.
+There is one NAS host, which also runs every VM, so it is the largest single point of failure.
 
 ## Network
 
 | VLAN | Subnet | Use |
 | --- | --- | --- |
-| MGMT | `10.10.1.0/24` | UniFi, Proxmox and TrueNAS admin interfaces |
+| MGMT | `10.10.1.0/24` | UniFi and HexOS/TrueNAS admin interfaces |
 | LAN | `10.10.10.0/24` | Trusted user devices |
 | IOT | `10.10.20.0/24` | Smart home devices, minimal egress |
-| HOMELAB | `10.10.40.0/24` | Proxmox guests and services |
+| HOMELAB | `10.10.40.0/24` | The NAS, its VMs and services |
 
 HOMELAB allocation:
 
@@ -35,7 +34,7 @@ HOMELAB allocation:
 - `10.10.40.41`–`10.10.40.99`: Kubernetes node, Cilium LoadBalancer and service addresses. In use: SMTP relay `10.10.40.55`, Envoy internal `10.10.40.61`, Envoy external `10.10.40.62`, Dragonfly `10.10.40.71` and the authentik LDAP outpost `10.10.40.72`.
 - `10.10.40.100`–`10.10.40.250`: DHCP.
 
-Proxmox guests sit only on HOMELAB. The VPS never gets a route to MGMT, LAN, IOT or the HOMELAB subnet.
+The VMs sit only on HOMELAB. The VPS never gets a route to MGMT, LAN, IOT or the HOMELAB subnet.
 
 ## Ingress
 
@@ -72,7 +71,7 @@ GitLab has its own Hetzner Floating IP, `5.161.18.14`, so git SSH can use port 2
 3. On gitlab0, HAProxy owns every client-facing port. The 100xx ports accept PROXY only from connector0 (nftables). Ports 22, 80 and 443 take direct LAN, HOMELAB and runner0 connections, which cannot send a header. Both sets forward with PROXY v2 to Omnibus nginx (`127.0.0.1:80/443`) and `gitlab-sshd` (`127.0.0.1:2222`), which require it. GitLab therefore logs real client addresses on every path.
 4. nginx terminates TLS with one Let's Encrypt certificate for both hostnames, issued over HTTP-01 through the same path. Admin OpenSSH on gitlab0 is on port 2022.
 
-runner0 is limited by the Proxmox VM firewall, outside the VM: it may reach `10.10.40.24:443`, gateway DNS and the public internet, and nothing else private. Only it has a VM-level firewall; the datacenter firewall is on with ACCEPT policies and the node firewall is off. runner0 has no Flux and never holds the repository's age key; `task runner:deploy` installs gitlab-runner from a workstation.
+runner0 must be limited outside the VM: it may reach `10.10.40.24:443`, gateway DNS and the public internet, and nothing else private. That firewall lived in Proxmox; on HexOS it has to be a UniFi rule for runner0's VLAN, and runner0 should stay off until that rule exists. runner0 has no Flux and never holds the repository's age key; `task runner:deploy` installs gitlab-runner from a workstation.
 
 Cloudflare Tunnel was removed from the cluster in April 2026. `nexus-kb` is the exception: a separate Cloudflare tunnel on that host forwards `app.nexus-kb.com` (see [ansible/README.md](ansible/README.md)).
 
@@ -102,7 +101,7 @@ Dragonfly in `database` and `immich` provides the Redis-compatible cache.
 ## Configuration layers
 
 - Flux (`kubernetes/`) owns everything in the cluster.
-- OpenTofu (`opentofu/proxmox/`) creates the `connector0`, `nexus-kb`, `gitlab0` and `runner0` VMs and runner0's Proxmox firewall. The VPS was created by hand.
+- OpenTofu (`opentofu/truenas/`) creates the `connector0`, `nexus-kb` and `gitlab0` VMs on the NAS through the TrueNAS API, from the Ubuntu 26.04 cloud image with cloud-init. The VPS was created by hand.
 - Ansible (`ansible/`) configures the VPS, `connector0`, `nexus-kb` and `gitlab0`.
 - talhelper (`talos-runner/`) configures `runner0`; its helmfile deploys gitlab-runner.
 
@@ -114,9 +113,9 @@ Secrets are SOPS-encrypted with age: `*.sops.yaml` in `kubernetes/` and `talos/`
 
 Prometheus, Alertmanager and Grafana run in `observability` and are served on `envoy-internal` at `prometheus.tansanrao.net`, `alertmanager.tansanrao.net` and `grafana.tansanrao.net`, with a `*.tansanrao.net` certificate on a listener of its own. UniFi DNS is the only resolver for these names; Cloudflare has no record. Fluent Bit ships every container's logs to VictoriaLogs in the same namespace, which keeps 7 days or 50 GiB and serves `logs.tansanrao.net`.
 
-Prometheus also scrapes the hosts outside Kubernetes, from k8s0's node address `10.10.40.40`: node_exporter on Proxmox, TrueNAS (`sandcrawler`), `connector0`, `nexus-kb` and `gw0`; NVMe health on Proxmox through node_exporter's textfile collector; smartctl_exporter on TrueNAS; pve-exporter on Proxmox; HAProxy on `connector0` and `gw0`; and Garage. `gw0`'s exporters are reached through TCP relays on `connector0` (ports 9101 and 9102) over WireGuard. Each host's `instance` label is its hostname. The hosts send their journals with `systemd-journal-upload` to `logs.tansanrao.net/insert/journald`, which accepts only their addresses; `gw0` sends plain HTTP over WireGuard to `connector0`'s logs relay, which allows only journald uploads and forwards them over TLS. TrueNAS runs its exporters and Fluent Bit as a custom app (`truenas/monitoring/`).
+Prometheus also scrapes the hosts outside Kubernetes, from k8s0's node address `10.10.40.40`: node_exporter on TrueNAS (`sandcrawler`), `connector0`, `nexus-kb`, `gitlab0` and `gw0`; smartctl_exporter on TrueNAS; HAProxy on `connector0` and `gw0`; and Garage. `gw0`'s exporters are reached through TCP relays on `connector0` (ports 9101 and 9102) over WireGuard. Each host's `instance` label is its hostname. The hosts send their journals with `systemd-journal-upload` to `logs.tansanrao.net/insert/journald`, which accepts only their addresses; `gw0` sends plain HTTP over WireGuard to `connector0`'s logs relay, which allows only journald uploads and forwards them over TLS. TrueNAS runs its exporters and Fluent Bit as a custom app (`truenas/monitoring/`).
 
-Alertmanager in `observability` sends warnings to Pushover at normal priority every 12 h and critical alerts at high priority every 4 h. Its always-firing `Watchdog` alert is a heartbeat: every 5 minutes it posts to Gatus on `gw0` at `https://gw0.kiad.tansanrao.net/api/v1/endpoints/monitoring_alertmanager/external` with a bearer token, over the internet rather than the tunnel. Gatus pages through Pushover when no heartbeat arrives for 15 minutes, which covers Alertmanager, Prometheus, the cluster, the home connection and the Proxmox host being down.
+Alertmanager in `observability` sends warnings to Pushover at normal priority every 12 h and critical alerts at high priority every 4 h. Its always-firing `Watchdog` alert is a heartbeat: every 5 minutes it posts to Gatus on `gw0` at `https://gw0.kiad.tansanrao.net/api/v1/endpoints/monitoring_alertmanager/external` with a bearer token, over the internet rather than the tunnel. Gatus pages through Pushover when no heartbeat arrives for 15 minutes, which covers Alertmanager, Prometheus, the cluster, the home connection and the NAS being down.
 
 On `gw0`, HAProxy terminates TLS only for `gw0.kiad.tansanrao.net` and `status.tansanrao.net`, with one Let's Encrypt certificate for both. It passes `POST` requests for Gatus's external endpoint API, and `GET` and `HEAD` requests for `status.tansanrao.net` to Gatus's read-only UI, except `/metrics`; everything else gets 403. certbot validates with the HTTP-01 challenge: HAProxy sends `/.well-known/acme-challenge/` for those hostnames on port 80 to certbot's standalone server on `127.0.0.1:8402`, so no DNS API credentials are involved. Every other hostname is still passed through to Kubernetes, and Gatus itself listens on `127.0.0.1` only.
 
@@ -124,12 +123,11 @@ On `gw0`, HAProxy terminates TLS only for `gw0.kiad.tansanrao.net` and `status.t
 
 - L7 TLS termination on the VPS for services on separate VMs. The HAProxy map `vm-services.map` exists but is unused, so every TLS connection goes to Kubernetes.
 - External checks from the VPS. Gatus on `gw0` only watches Alertmanager's heartbeat; in-cluster Gatus covers internal checks.
-- A narrower Proxmox role for the OpenTofu API token, which currently has `Administrator`.
 - Off-site replication of Garage.
 
 ## Risks
 
-- One Proxmox host, one Kubernetes node and one NAS.
+- One host for the NAS and every VM, and one Kubernetes node.
 - PostgreSQL data lives on single-node `openebs-lvm` volumes. Recovery depends on the Garage backups, so test restores and replicate Garage off-site.
 - The VPS is internet-facing and holds a WireGuard key into HOMELAB. Keep its firewall tight, its packages patched and its services minimal.
 - TLS passthrough keeps certificates in one place but gives the VPS no HTTP-level visibility. Its logs carry client IPs, not hostnames or paths.

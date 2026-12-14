@@ -1,7 +1,7 @@
 ---
 # runner0: single-node Talos cluster for GitLab CI jobs. Everything inside it
-# is untrusted. Its network limits live in the Proxmox VM firewall
-# (opentofu/proxmox/runner.tf), not here, so a job that escapes cannot lift them.
+# is untrusted. Its network limits must live outside the VM, in UniFi's rules
+# for its VLAN, not here, so a job that escapes cannot lift them.
 clusterName: gitlab-runner
 
 talosVersion: "${talosVersion}"

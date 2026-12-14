@@ -13,6 +13,10 @@ The VPS also runs `floating_ip`, which keeps GitLab's Floating IP on `eth0`.
 
 The `common` role sets the hostname, timezone, chrony, unattended-upgrades and SSH hardening. Upgrades install from 07:00 UTC, and a host reboots at 08:30 UTC when an upgrade needs it. [ARCHITECTURE.md](../ARCHITECTURE.md) describes the VPS and connector traffic path.
 
+## New VMs
+
+OpenTofu creates the VMs on the NAS with cloud-init (see [opentofu/truenas/README.md](../opentofu/truenas/README.md)): Ubuntu 26.04, the inventory's address, and the `ubuntu` user with the `authorized_users` keys and passwordless sudo. `gitlab0` already listens for SSH on port 2022. The plays wait for cloud-init to finish, so run Ansible as soon as the VM answers on SSH.
+
 ## SSH access
 
 `ssh_access` runs first in every play. It fetches `https://github.com/<user>.keys` for each GitHub user in [`authorized_users`](../authorized_users) and replaces the `authorized_keys` of the account Ansible logs in as (`ansible_user`: root on gw0, `ubuntu` on the VMs) with those keys, removing any other key. If the file is empty or a user returns no keys, the play fails before anything is written. Make sure your key is on GitHub under one of those users before a run, or the run locks you out.

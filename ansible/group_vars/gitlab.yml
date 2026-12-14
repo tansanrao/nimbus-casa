@@ -4,8 +4,12 @@ system_fqdn: gitlab0.kbcb.tansanrao.net
 system_timezone: UTC
 
 # Port 22 belongs to gitlab-sshd behind HAProxy. Keep in sync with
-# gitlab_ssh_port in OpenTofu and ansible_port in the inventory.
+# ssh_port in opentofu/truenas/vms.tf and ansible_port in the inventory.
 ssh_listen_port: 2022
+
+# From `tofu output data_disk_ids` in opentofu/truenas. TrueNAS picks the
+# serial, and it changes only if the data disk device is recreated.
+gitlab_data_device: /dev/disk/by-id/virtio-llIwD0U1
 
 common_extra_apt_packages:
   - openssl

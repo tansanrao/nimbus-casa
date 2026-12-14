@@ -5,6 +5,11 @@ system_timezone: UTC
 
 ssh_listen_port: 22
 
+common_extra_apt_packages:
+  - qemu-guest-agent
+common_extra_services:
+  - qemu-guest-agent
+
 wireguard_role: connector
 wireguard_interface: wg0
 wireguard_vps_address: 10.200.0.1/32
