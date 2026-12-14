@@ -198,6 +198,19 @@ def seed(args):
         upload(Api(), iso, args.dest)
 
 
+def stop(args):
+    # TrueNAS refuses to delete a running VM's devices, and the provider's
+    # power resource does not stop the VM when it is destroyed.
+    api = Api()
+    if not api.call("vm.query", [["id", "=", args.vm]]):
+        return
+    if api.call("vm.status", args.vm)["state"] != "STOPPED":
+        print(f"stopping VM {args.vm}")
+        api.wait(api.call("vm.stop", args.vm, {"force_after_timeout": True}))
+    if api.call("vm.status", args.vm)["state"] != "STOPPED":
+        die(f"VM {args.vm} did not stop")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     commands = parser.add_subparsers(required=True)
@@ -216,6 +229,10 @@ def main():
     p = commands.add_parser("seed")
     p.add_argument("--dest", required=True, help="path on the NAS for the ISO")
     p.set_defaults(run=seed)
+
+    p = commands.add_parser("stop")
+    p.add_argument("--vm", required=True, type=int, help="TrueNAS VM ID")
+    p.set_defaults(run=stop)
 
     args = parser.parse_args()
     args.run(args)

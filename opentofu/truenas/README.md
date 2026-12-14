@@ -74,4 +74,4 @@ tofu destroy
 tofu workspace select default
 ```
 
-Removing a VM deletes its root zvol. A data zvol, such as `gitlab0`'s, has `prevent_destroy`, so `tofu destroy` in the default workspace stops before deleting it; to remove one on purpose, delete that block first. The provider also refuses to delete a zvol that has snapshots. A seed ISO stays in Install Media, as HexOS keeps ISOs when it uninstalls a VM.
+Removing a VM stops it first, because TrueNAS refuses to delete a running VM's devices, then deletes its root zvol. A data zvol, such as `gitlab0`'s, has `prevent_destroy`, so `tofu destroy` in the default workspace stops before deleting it; to remove one on purpose, delete that block first. The provider also refuses to delete a zvol that has snapshots. A seed ISO stays in Install Media, as HexOS keeps ISOs when it uninstalls a VM.

@@ -88,6 +88,9 @@ resource "truenas_zvol" "root" {
   name    = "${data.truenas_dataset.virtual_disks.name}/${each.key}-disk0"
   volsize = each.value.disk_gib * local.gib
   sparse  = true
+  # A root disk goes with its VM. Without this the provider refuses to delete a
+  # zvol that holds data.
+  force_destroy = true
 }
 
 resource "truenas_zvol" "data" {
@@ -237,5 +240,12 @@ resource "truenas_vm_power" "vm" {
     data = try(truenas_vm_device.data[each.key].id, "")
     seed = truenas_vm_device.seed[each.key].id
     nic  = truenas_vm_device.nic[each.key].id
+  }
+
+  # Destroying this resource leaves the VM running, and TrueNAS refuses to
+  # delete a running VM's devices, which are destroyed next.
+  provisioner "local-exec" {
+    when    = destroy
+    command = "${path.module}/scripts/truenas-vm-media.py stop --vm ${self.vm_id}"
   }
 }
