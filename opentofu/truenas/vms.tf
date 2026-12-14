@@ -68,14 +68,14 @@ locals {
       ssh_port      = 0
       talos_dir     = "talos"
     }
-    # Untrusted CI jobs. Stays off until it has its own VLAN with UniFi rules
-    # (ARCHITECTURE.md); on br1 it could reach every HOMELAB host.
+    # Untrusted CI jobs, on HOMELAB like the rest. A Cilium policy inside it
+    # keeps job pods off private addresses (talos-runner/gitlab-runner).
     runner0 = {
       os            = "talos"
       address       = "10.10.40.25"
       mac           = "02:ca:5a:40:00:25"
-      autostart     = false
-      running       = false
+      autostart     = true
+      running       = true
       vcpus         = 24
       memory_mib    = 36864
       disk_gib      = 200

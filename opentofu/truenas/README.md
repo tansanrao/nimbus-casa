@@ -8,7 +8,7 @@ OpenTofu creates the VMs on Sandcrawler, the HexOS (TrueNAS 25.10) server, with 
 | `nexus-kb` | `nexus_kb` | `10.10.40.23/24` | 8 vCPU, 16 GiB RAM, 400 GiB disk |
 | `gitlab0` | `gitlab0` | `10.10.40.24/24` | 12 vCPU, 24 GiB RAM, 40 GiB OS + 300 GiB data disk |
 | `k8s0` | `k8s0` | `10.10.40.40/24` | Talos. 16 vCPU, 64 GiB RAM, 512 GiB system disk + 1 TiB data disk, both on `fast-unsafe` |
-| `runner0` | `runner0` | `10.10.40.25/24` | Talos. 24 vCPU, 36 GiB RAM, 200 GiB disk. Created powered off |
+| `runner0` | `runner0` | `10.10.40.25/24` | Talos. 24 vCPU, 36 GiB RAM, 200 GiB disk |
 | `sshtest0` | `sshtest0` | `10.10.40.29/24` | Ubuntu. 1 vCPU, 2 GiB RAM, 10 GiB disk, only in the `test` workspace |
 | `talostest0` | `talostest0` | `10.10.40.28/24` | Talos, runner0's image. 2 vCPU, 4 GiB RAM, 10 GiB disk, only in the `test` workspace |
 
@@ -41,7 +41,7 @@ The image and the seed only seed a disk's first boot. Steps 2 and 3 run again on
 
 The system disk is the first VirtIO disk, `/dev/vda`, which is `installDisk` in each `talconfig.yaml`. `k8s0`'s second disk is the `openebs-lvm` raw volume, which Talos picks as the only non-system disk of at least 100 GB. Once the VM answers on its address in maintenance mode (`talosctl -n <ip> -e <ip> get disks --insecure`), talhelper takes over: for `k8s0`, `task bootstrap:talos` applies the config, bootstraps etcd and writes the kubeconfig, and `task bootstrap:apps` installs Cilium and Flux.
 
-`runner0` is created powered off. It runs untrusted CI jobs, and on `br1` it would share HOMELAB with every other host; Proxmox's per-VM firewall isolated it, and TrueNAS has none. Give it its own VLAN bridge on the NAS and UniFi rules (see [ARCHITECTURE.md](../../ARCHITECTURE.md)), attach its NIC to that bridge (today one `nic_attach` serves every VM), set `running = true`, then apply.
+`runner0` runs untrusted CI jobs on `br1`, sharing HOMELAB with every other host. TrueNAS has no per-VM firewall like Proxmox's, so a Cilium policy inside runner0 keeps job pods off private addresses (see [ARCHITECTURE.md](../../ARCHITECTURE.md)). To isolate the VM itself, give it its own VLAN bridge and UniFi rules and attach its NIC there; today one `nic_attach` serves every VM.
 
 TrueNAS gives each disk a random serial that cannot be set. `tofu output data_disk_ids` shows each data disk's path in the guest; set `gitlab_data_device` in Ansible to `gitlab0`'s. The serial changes only when the data disk device is recreated.
 

@@ -1,7 +1,9 @@
 ---
-# runner0: single-node Talos cluster for GitLab CI jobs. Everything inside it
-# is untrusted. Its network limits must live outside the VM, in UniFi's rules
-# for its VLAN, not here, so a job that escapes cannot lift them.
+# runner0: single-node Talos cluster for GitLab CI jobs, on the HOMELAB VLAN.
+# Everything inside it is untrusted. A Cilium policy (gitlab-runner/
+# networkpolicy.yaml) keeps job pods off private addresses except gitlab0's
+# HTTPS. It lives inside the VM, so a job that escapes its container to the
+# node is not held by it.
 clusterName: gitlab-runner
 
 talosVersion: "${talosVersion}"
@@ -13,8 +15,11 @@ additionalApiServerCertSans: &sans
   - "10.10.40.25"
 additionalMachineCertSans: *sans
 
-# Default Flannel CNI and kube-proxy. Pod traffic never leaves the VM except
-# through the node address, which the VM firewall filters.
+# Cilium, installed by the gitlab-runner helmfile, replaces Flannel and
+# kube-proxy so job pods' egress can be filtered.
+cniConfig:
+  name: none
+
 nodes:
   - hostname: "runner0"
     ipAddress: "10.10.40.25"
@@ -60,3 +65,7 @@ controlPlane:
     - |-
       cluster:
         allowSchedulingOnControlPlanes: true
+    - |-
+      apiVersion: v1alpha1
+      kind: KubeProxyConfig
+      enabled: false

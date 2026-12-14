@@ -8,7 +8,7 @@ rbac:
   create: true
 
 # Pin GitLab to its HOMELAB address so runner traffic never hairpins through
-# Hetzner, whatever DNS returns. The VM firewall only allows 10.10.40.24:443.
+# Hetzner, whatever DNS returns. networkpolicy.yaml only allows 10.10.40.24:443.
 hostAliases:
   - ip: 10.10.40.24
     hostnames: [code.twicecooked.software, registry.twicecooked.software]
