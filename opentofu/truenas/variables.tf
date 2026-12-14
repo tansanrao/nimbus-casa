@@ -46,3 +46,9 @@ variable "ssh_username" {
   type        = string
   default     = "ubuntu"
 }
+
+variable "fast_virtual_disks_dataset" {
+  description = "Dataset on the single-NVMe fast-unsafe pool for data disks that trade redundancy for speed, such as k8s0's openebs-lvm volume."
+  type        = string
+  default     = "fast-unsafe/vmdisks"
+}

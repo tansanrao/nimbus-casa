@@ -18,10 +18,11 @@ additionalMachineCertSans: *sans
 nodes:
   - hostname: "runner0"
     ipAddress: "10.10.40.25"
-    installDisk: "/dev/sda"
+    # OpenTofu attaches the system disk first, as VirtIO (opentofu/truenas).
+    installDisk: "/dev/vda"
     machineSpec:
       secureboot: false
-    # Schematic: siderolabs/qemu-guest-agent. Keep runner_talos_schematic_id in sync.
+    # Schematic: siderolabs/qemu-guest-agent. OpenTofu reads it from here.
     talosImageURL: factory.talos.dev/installer/ce4c980550dd2ab1b17bbf2b08801c7eb59418eafe8f279833297925d67c7515
     controlPlane: true
     nameservers:

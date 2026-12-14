@@ -20,10 +20,13 @@ cniConfig:
 nodes:
   - hostname: "k8s0"
     ipAddress: "10.10.40.40"
-    installDisk: "/dev/sda"
+    # OpenTofu attaches the system disk first, as VirtIO (opentofu/truenas).
+    installDisk: "/dev/vda"
     machineSpec:
       secureboot: false
-    talosImageURL: factory.talos.dev/installer/ac4cb757dc3d4b3ecaa533a59e99031bad79119bcd08131a2d0a4dd25238963d
+    # Schematic: siderolabs/qemu-guest-agent, the same as runner0. The GPU
+    # stays with HexOS, which runs Jellyfin and Immich.
+    talosImageURL: factory.talos.dev/installer/ce4c980550dd2ab1b17bbf2b08801c7eb59418eafe8f279833297925d67c7515
     controlPlane: true
     networkInterfaces:
       - deviceSelector:

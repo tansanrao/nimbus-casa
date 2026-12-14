@@ -7,11 +7,13 @@
 
 OpenTofu runs these from terraform_data provisioners:
 
-  image  download an Ubuntu cloud image, check it against Ubuntu's SHA256SUMS
-         and upload it to HexOS's Install Media location
+  image  download a qcow2 image (Ubuntu's, checked against its SHA256SUMS, or
+         a Talos Image Factory one) and upload it to HexOS's Install Media
+         location
   disk   write that image onto a new VM's zvol (vm.device.convert)
-  seed   build a NoCloud seed ISO from USER_DATA, META_DATA and NETWORK_CONFIG
-         and upload it
+  seed   build a NoCloud seed ISO from META_DATA, NETWORK_CONFIG and an
+         optional USER_DATA, and upload it
+  stop   stop a VM before OpenTofu deletes its devices
 
 Reads TRUENAS_ENDPOINT (wss://host:port/api/current) and TRUENAS_API_KEY, the
 same variables as the provider. The key needs full admin: filesystem.put
@@ -117,30 +119,39 @@ def upload(api, local, dest):
 
 
 def fetch(url, local):
-    with urllib.request.urlopen(url, timeout=60) as response, open(local, "wb") as out:
+    # Image Factory answers urllib's default User-Agent with 403.
+    request = urllib.request.Request(url, headers={"User-Agent": "nimbus-casa-truenas-vm-media"})
+    with urllib.request.urlopen(request, timeout=60) as response, open(local, "wb") as out:
         shutil.copyfileobj(response, out, 1 << 20)
 
 
 def image(args):
     CACHE.mkdir(exist_ok=True)
     name = args.url.rsplit("/", 1)[1]
-    sums = urllib.request.urlopen(args.url.rsplit("/", 1)[0] + "/SHA256SUMS", timeout=60).read().decode()
-    expected = next((line.split()[0] for line in sums.splitlines() if line.split()[-1].lstrip("*") == name), None)
-    if not expected:
-        die(f"SHA256SUMS has no entry for {name}")
+    if args.no_checksums:
+        # Image Factory builds images on request and publishes no checksums;
+        # the URL names the schematic and version.
+        expected = None
+        local = CACHE / f"{hashlib.sha256(args.url.encode()).hexdigest()[:16]}-{name}"
+    else:
+        sums = urllib.request.urlopen(args.url.rsplit("/", 1)[0] + "/SHA256SUMS", timeout=60).read().decode()
+        expected = next((line.split()[0] for line in sums.splitlines() if line.split()[-1].lstrip("*") == name), None)
+        if not expected:
+            die(f"SHA256SUMS has no entry for {name}")
+        local = CACHE / f"{expected[:16]}-{name}"
 
-    local = CACHE / f"{expected[:16]}-{name}"
     if not local.exists():
         print(f"downloading {args.url}")
         fetch(args.url, local.with_suffix(".part"))
         local.with_suffix(".part").rename(local)
-    digest = hashlib.sha256()
-    with open(local, "rb") as f:
-        for block in iter(lambda: f.read(1 << 20), b""):
-            digest.update(block)
-    if digest.hexdigest() != expected:
-        local.unlink()
-        die(f"{name} does not match SHA256SUMS; deleted the download")
+    if expected:
+        digest = hashlib.sha256()
+        with open(local, "rb") as f:
+            for block in iter(lambda: f.read(1 << 20), b""):
+                digest.update(block)
+        if digest.hexdigest() != expected:
+            local.unlink()
+            die(f"{name} does not match SHA256SUMS; deleted the download")
 
     if not args.dest.endswith(".qcow2"):
         # vm.device.convert picks the direction from the file extension.
@@ -186,6 +197,10 @@ def seed(args):
         for name, var in [("user-data", "USER_DATA"), ("meta-data", "META_DATA"), ("network-config", "NETWORK_CONFIG")]:
             content = os.environ.get(var)
             if content is None:
+                # Talos treats user-data as its machine config. Without it,
+                # the node waits in maintenance mode for talosctl.
+                if var == "USER_DATA":
+                    continue
                 die(f"set {var}")
             (root / name).write_text(content)
         iso = pathlib.Path(tmp, "seed.iso")
@@ -218,6 +233,7 @@ def main():
     p = commands.add_parser("image")
     p.add_argument("--url", required=True)
     p.add_argument("--dest", required=True, help="path on the NAS, ending in .qcow2")
+    p.add_argument("--no-checksums", action="store_true", help="skip the SHA256SUMS check, for Image Factory")
     p.set_defaults(run=image)
 
     p = commands.add_parser("disk")

@@ -17,7 +17,7 @@ data "truenas_vm_device" "data" {
 }
 
 output "data_disk_ids" {
-  description = "Each data disk's path in its guest. Set gitlab_data_device in Ansible to it."
+  description = "Each data disk's path in its guest. Set gitlab_data_device in Ansible to gitlab0's."
   value = {
     for name, device in data.truenas_vm_device.data :
     name => "/dev/disk/by-id/virtio-${jsondecode(device.attributes).serial}"

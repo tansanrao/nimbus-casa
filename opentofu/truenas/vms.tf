@@ -2,58 +2,123 @@ locals {
   gib = 1073741824
 
   # Keyed by hostname. TrueNAS VM names allow only letters, digits and _, so
-  # nexus-kb's VM is nexus_kb. MACs are locally administered and match the
-  # cloud-init network config to the NIC.
+  # nexus-kb's VM is nexus_kb. MACs match the seed's network config to the
+  # NIC. Ubuntu VMs get cloud-init and Ansible; Talos VMs boot into
+  # maintenance mode and talhelper configures them from talos_dir.
   production_vms = {
     connector0 = {
+      os            = "ubuntu"
       address       = "10.10.40.21"
       mac           = "02:ca:5a:40:00:21"
       autostart     = true
+      running       = true
       vcpus         = 2
       memory_mib    = 2048
       disk_gib      = 20
       data_disk_gib = 0
+      data_fast     = false
       ssh_port      = 22
+      talos_dir     = null
     }
     nexus-kb = {
+      os            = "ubuntu"
       address       = "10.10.40.23"
       mac           = "02:ca:5a:40:00:23"
       autostart     = true
+      running       = true
       vcpus         = 8
       memory_mib    = 16384
       disk_gib      = 400
       data_disk_gib = 0
+      data_fast     = false
       ssh_port      = 22
+      talos_dir     = null
     }
     # Port 22 belongs to gitlab-sshd behind HAProxy. Keep ssh_port in sync
     # with ssh_listen_port in ansible/group_vars/gitlab.yml.
     gitlab0 = {
+      os            = "ubuntu"
       address       = "10.10.40.24"
       mac           = "02:ca:5a:40:00:24"
       autostart     = true
+      running       = true
       vcpus         = 12
       memory_mib    = 24576
       disk_gib      = 40
       data_disk_gib = 300
+      data_fast     = false
       ssh_port      = 2022
+      talos_dir     = null
+    }
+    # The data disk is the openebs-lvm raw volume (any disk but the system
+    # disk). It sits on fast-unsafe, a single NVMe: VolSync and CloudNativePG
+    # back it up to Garage.
+    k8s0 = {
+      os            = "talos"
+      address       = "10.10.40.40"
+      mac           = "52:54:00:7f:f1:78"
+      autostart     = true
+      running       = true
+      vcpus         = 16
+      memory_mib    = 65536
+      disk_gib      = 200
+      data_disk_gib = 1024
+      data_fast     = true
+      ssh_port      = 0
+      talos_dir     = "talos"
+    }
+    # Untrusted CI jobs. Stays off until it has its own VLAN with UniFi rules
+    # (ARCHITECTURE.md); on br1 it could reach every HOMELAB host.
+    runner0 = {
+      os            = "talos"
+      address       = "10.10.40.25"
+      mac           = "02:ca:5a:40:00:25"
+      autostart     = false
+      running       = false
+      vcpus         = 24
+      memory_mib    = 36864
+      disk_gib      = 200
+      data_disk_gib = 0
+      data_fast     = false
+      ssh_port      = 0
+      talos_dir     = "talos-runner"
     }
   }
 
-  # Disposable VM for testing this configuration and cloud-init changes.
+  # Disposable VMs for testing this configuration, cloud-init and the Talos
+  # boot. talostest0 uses runner0's image.
   test_vms = {
     sshtest0 = {
+      os            = "ubuntu"
       address       = "10.10.40.29"
       mac           = "02:ca:5a:40:00:29"
       autostart     = false
+      running       = true
       vcpus         = 1
       memory_mib    = 2048
       disk_gib      = 10
       data_disk_gib = 0
+      data_fast     = false
       ssh_port      = 22
+      talos_dir     = null
+    }
+    talostest0 = {
+      os            = "talos"
+      address       = "10.10.40.28"
+      mac           = "02:ca:5a:40:00:28"
+      autostart     = false
+      running       = true
+      vcpus         = 2
+      memory_mib    = 4096
+      disk_gib      = 10
+      data_disk_gib = 0
+      data_fast     = false
+      ssh_port      = 0
+      talos_dir     = "talos-runner"
     }
   }
 
-  # The test workspace has its own state and holds only the test VM, so a
+  # The test workspace has its own state and holds only the test VMs, so a
   # test never plans a change to the production VMs. -target cannot isolate
   # one VM: it pulls in every instance of the resources a VM depends on.
   vms = terraform.workspace == "test" ? local.test_vms : local.production_vms
@@ -61,10 +126,37 @@ locals {
   media_dir    = data.truenas_dataset.install_media.mountpoint
   ubuntu_image = "${local.media_dir}/ubuntu-26.04-server-cloudimg-amd64.qcow2"
   media_script = "${path.module}/scripts/truenas-vm-media.py"
+
+  # Talos version and Image Factory schematic come from the cluster's
+  # talhelper files, so Renovate's talenv.yaml bumps reach new VMs. Like the
+  # Ubuntu image, they only seed a disk's first boot; upgrade running nodes
+  # with task talos:upgrade-node. A test VM without a talconfig node of its
+  # own uses the cluster's first node.
+  talos_image_of = {
+    for name, vm in local.vms : name => {
+      version = yamldecode(file("${path.module}/../../${vm.talos_dir}/talenv.yaml")).talosVersion
+      schematic = regex("/installer/([0-9a-f]{64})", coalesce(
+        one([for node in yamldecode(file("${path.module}/../../${vm.talos_dir}/talconfig.yaml")).nodes : node.talosImageURL if node.hostname == name]),
+        yamldecode(file("${path.module}/../../${vm.talos_dir}/talconfig.yaml")).nodes[0].talosImageURL,
+      ))[0]
+    } if vm.os == "talos"
+  }
+  talos_images = {
+    for image in distinct(values(local.talos_image_of)) : "${image.version}-${substr(image.schematic, 0, 8)}" => merge(image, {
+      path = "${local.media_dir}/talos-${image.version}-${substr(image.schematic, 0, 8)}-nocloud-amd64.qcow2"
+    })
+  }
+  vm_image = {
+    for name, vm in local.vms : name => vm.os == "ubuntu" ? local.ubuntu_image : local.talos_images["${local.talos_image_of[name].version}-${substr(local.talos_image_of[name].schematic, 0, 8)}"].path
+  }
 }
 
 data "truenas_dataset" "virtual_disks" {
   name = var.virtual_disks_dataset
+}
+
+data "truenas_dataset" "fast_virtual_disks" {
+  name = var.fast_virtual_disks_dataset
 }
 
 data "truenas_dataset" "install_media" {
@@ -78,6 +170,18 @@ resource "terraform_data" "ubuntu_image" {
 
   provisioner "local-exec" {
     command = "${local.media_script} image --url '${var.ubuntu_image_url}' --dest '${local.ubuntu_image}'"
+  }
+}
+
+# One per Talos version and schematic in use. Each is a new file, so a bump
+# never touches the image existing VMs were written from.
+resource "terraform_data" "talos_image" {
+  for_each = local.talos_images
+
+  triggers_replace = [each.value.path]
+
+  provisioner "local-exec" {
+    command = "${local.media_script} image --no-checksums --url 'https://factory.talos.dev/image/${each.value.schematic}/${each.value.version}/nocloud-amd64.qcow2' --dest '${each.value.path}'"
   }
 }
 
@@ -96,7 +200,7 @@ resource "truenas_zvol" "root" {
 resource "truenas_zvol" "data" {
   for_each = { for name, vm in local.vms : name => vm if vm.data_disk_gib > 0 }
 
-  name    = "${data.truenas_dataset.virtual_disks.name}/${each.key}-disk1"
+  name    = "${each.value.data_fast ? data.truenas_dataset.fast_virtual_disks.name : data.truenas_dataset.virtual_disks.name}/${each.key}-disk1"
   volsize = each.value.data_disk_gib * local.gib
   sparse  = true
 
@@ -115,15 +219,17 @@ resource "terraform_data" "root_image" {
   triggers_replace = [truenas_zvol.root[each.key].guid]
 
   provisioner "local-exec" {
-    command = "${local.media_script} disk --image '${local.ubuntu_image}' --zvol '${truenas_zvol.root[each.key].name}'"
+    command = "${local.media_script} disk --image '${local.vm_image[each.key]}' --zvol '${truenas_zvol.root[each.key].name}'"
   }
 
-  depends_on = [terraform_data.ubuntu_image]
+  depends_on = [terraform_data.ubuntu_image, terraform_data.talos_image]
 }
 
 # Cloud-init only reads the seed on a disk's first boot, so the seed is built
 # once per root disk. Later template changes apply only to rebuilt VMs;
-# Ansible owns the running ones.
+# Ansible owns the running ones. A Talos seed has no user-data: the machine
+# config holds cluster secrets, so talhelper applies it over the network
+# instead of it landing in state and on the NAS.
 resource "terraform_data" "seed" {
   for_each = local.vms
 
@@ -133,7 +239,7 @@ resource "terraform_data" "seed" {
     command = "${local.media_script} seed --dest '${local.media_dir}/${each.key}-cloud-init.iso'"
     environment = {
       META_DATA = "instance-id: ${each.key}-${truenas_zvol.root[each.key].guid}\nlocal-hostname: ${each.key}\n"
-      USER_DATA = templatefile("${path.module}/cloud-init/user-data.yaml.tftpl", {
+      USER_DATA = each.value.os == "talos" ? null : templatefile("${path.module}/cloud-init/user-data.yaml.tftpl", {
         hostname            = each.key
         fqdn                = "${each.key}.${var.dns_domain}"
         ssh_authorized_keys = local.github_ssh_keys
@@ -229,12 +335,12 @@ resource "truenas_vm_device" "nic" {
 
 # Starts each VM once its devices exist, and restarts it when one changes.
 # A VM stopped outside OpenTofu, such as from HexOS, plans its way back to
-# running.
+# running. A VM with running = false is created and left off.
 resource "truenas_vm_power" "vm" {
   for_each = local.vms
 
   vm_id   = truenas_vm.vm[each.key].id
-  running = true
+  running = each.value.running
   restart_triggers = {
     root = truenas_vm_device.root[each.key].id
     data = try(truenas_vm_device.data[each.key].id, "")

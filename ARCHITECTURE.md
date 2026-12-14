@@ -81,7 +81,7 @@ Flux reconciles `kubernetes/` from this repository. Talos 1.14 runs Kubernetes 1
 
 Storage:
 
-- `openebs-lvm`: thin-provisioned LVM on the node's second NVMe. Application PVCs are backed up by VolSync with restic. See the [OpenEBS runbook](kubernetes/apps/openebs-system/openebs/README.md).
+- `openebs-lvm`: thin-provisioned LVM on the node's data disk, a zvol on the NAS's single-NVMe `fast-unsafe` pool. Application PVCs are backed up by VolSync with restic. See the [OpenEBS runbook](kubernetes/apps/openebs-system/openebs/README.md).
 - `nfs-immich` and `nfs-mediastore`: TrueNAS NFS exports, backed up on the NAS.
 
 Databases run in Kubernetes, managed by operators:
@@ -101,7 +101,7 @@ Dragonfly in `database` and `immich` provides the Redis-compatible cache.
 ## Configuration layers
 
 - Flux (`kubernetes/`) owns everything in the cluster.
-- OpenTofu (`opentofu/truenas/`) creates the `connector0`, `nexus-kb` and `gitlab0` VMs on the NAS through the TrueNAS API, from the Ubuntu 26.04 cloud image with cloud-init. The VPS was created by hand.
+- OpenTofu (`opentofu/truenas/`) creates the VMs on the NAS through the TrueNAS API: `connector0`, `nexus-kb` and `gitlab0` from the Ubuntu 26.04 cloud image with cloud-init, and `k8s0` and `runner0` from Talos Image Factory images, booted into maintenance mode for talhelper. The VPS was created by hand.
 - Ansible (`ansible/`) configures the VPS, `connector0`, `nexus-kb` and `gitlab0`.
 - talhelper (`talos-runner/`) configures `runner0`; its helmfile deploys gitlab-runner.
 
