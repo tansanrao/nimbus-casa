@@ -18,6 +18,10 @@ spec:
   values:
     controller:
       replicas: 1
+    feature:
+      # TrueNAS maps every NFS write to ncasa (mapall) and HexOS owns the
+      # folder permissions, so kubelet must not chgrp the share on pod start.
+      fsGroupPolicy: None
     storageClass:
       create: true
       name: nfs-slow
