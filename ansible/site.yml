@@ -45,6 +45,10 @@
     - name: Wait for cloud-init to finish
       ansible.builtin.command: cloud-init status --wait
       changed_when: false
+      # 2 means done with recoverable errors, such as renaming a NIC that
+      # already has the name cloud-init wanted.
+      failed_when: cloud_init_status.rc not in [0, 2]
+      register: cloud_init_status
       when: not ansible_check_mode
 
     - name: Load SOPS-encrypted connector variables
@@ -79,6 +83,10 @@
     - name: Wait for cloud-init to finish
       ansible.builtin.command: cloud-init status --wait
       changed_when: false
+      # 2 means done with recoverable errors, such as renaming a NIC that
+      # already has the name cloud-init wanted.
+      failed_when: cloud_init_status.rc not in [0, 2]
+      register: cloud_init_status
       when: not ansible_check_mode
 
     - name: Verify Nexus operating system
@@ -118,6 +126,10 @@
     - name: Wait for cloud-init to finish
       ansible.builtin.command: cloud-init status --wait
       changed_when: false
+      # 2 means done with recoverable errors, such as renaming a NIC that
+      # already has the name cloud-init wanted.
+      failed_when: cloud_init_status.rc not in [0, 2]
+      register: cloud_init_status
       when: not ansible_check_mode
 
     - name: Verify GitLab operating system
