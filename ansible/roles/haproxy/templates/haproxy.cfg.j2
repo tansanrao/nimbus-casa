@@ -92,7 +92,20 @@ frontend fe_connector_tls
   bind {{ haproxy_connector_bind }} accept-proxy
   mode tcp
   option tcplog
+{% if haproxy_connector_sni_routes %}
+  tcp-request inspect-delay 5s
+  tcp-request content accept if { req_ssl_hello_type 1 }
+{% for route in haproxy_connector_sni_routes %}
+  use_backend be_sni_{{ route.name }} if { req.ssl_sni -i {{ route.hostnames | join(' ') }} }
+{% endfor %}
+{% endif %}
   default_backend be_envoy_external_tls
+{% for route in haproxy_connector_sni_routes %}
+
+backend be_sni_{{ route.name }}
+  mode tcp
+  server {{ route.name }} {{ route.backend }} check
+{% endfor %}
 
 backend be_envoy_external_tls
   mode tcp

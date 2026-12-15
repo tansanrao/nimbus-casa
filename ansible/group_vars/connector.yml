@@ -42,6 +42,15 @@ haproxy_health_bind: 127.0.0.1:8404
 haproxy_prometheus_bind: 10.10.40.21:8405
 haproxy_connector_bind: "10.200.0.2:443"
 haproxy_envoy_external_backend: "10.10.40.62:443"
+# HexOS apps, behind Nginx Proxy Manager on the NAS, so they stay reachable
+# while k8s0 is down. NPM can't take a PROXY header, so they see connector0
+# as the client.
+haproxy_connector_sni_routes:
+  - name: hexos
+    hostnames:
+      - jellyfin.nimbus.casa
+      - photos.nimbus.casa
+    backend: 10.10.40.10:443
 haproxy_connect_timeout: 5s
 haproxy_client_timeout: 60s
 haproxy_server_timeout: 60s

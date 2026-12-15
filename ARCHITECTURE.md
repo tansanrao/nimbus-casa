@@ -55,7 +55,7 @@ Public path:
 
 1. external-dns publishes each `envoy-external` route as a CNAME to `external.nimbus.casa`. Cloudflare resolves `external.nimbus.casa` to `gw0.kiad.tansanrao.net`. Records are DNS-only.
 2. VPS HAProxy redirects port 80 to HTTPS and passes TLS on port 443 through, unterminated, to `10.200.0.2:443` with PROXY protocol v2.
-3. `connector0` accepts only the VPS WireGuard peer on port 443 and forwards to Envoy external with PROXY v2.
+3. `connector0` accepts only the VPS WireGuard peer on port 443 and forwards to Envoy external with PROXY v2. `jellyfin.` and `photos.nimbus.casa` are the exception: connector0 passes them by SNI to Nginx Proxy Manager on the NAS (`10.10.40.10:443`), so they don't depend on k8s0. Their records in Cloudflare and UniFi are managed by hand, and NPM can't read a PROXY header, so those apps see connector0 as the client.
 4. Envoy terminates TLS with cert-manager certificates and routes by hostname.
 
 On the home network, UniFi resolves `external.nimbus.casa` directly to `10.10.40.62`. Envoy external accepts connections with or without a PROXY header so both paths work. LAN clients could spoof that header, so this listener should only be reachable from trusted networks and the connector. Routes on `envoy-internal` resolve only in UniFi DNS.
