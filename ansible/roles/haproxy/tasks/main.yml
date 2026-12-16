@@ -65,7 +65,31 @@
     validate: haproxy -c -f %s
   notify:
     - Validate HAProxy configuration
-    - Reload HAProxy
+    - Apply HAProxy service changes
+
+- name: Isolate the edge and connector HAProxy services
+  when: haproxy_role in ['edge', 'connector']
+  tags: haproxy_hardening
+  block:
+    - name: Create the HAProxy systemd drop-in directory
+      ansible.builtin.file:
+        path: /etc/systemd/system/haproxy.service.d
+        state: directory
+        owner: root
+        group: root
+        mode: "0755"
+
+    - name: Install the HAProxy sandbox
+      ansible.builtin.copy:
+        src: 60-ansible-hardening.conf
+        dest: /etc/systemd/system/haproxy.service.d/60-ansible-hardening.conf
+        owner: root
+        group: root
+        mode: "0644"
+      register: haproxy_sandbox
+      notify:
+        - Validate HAProxy configuration
+        - Apply HAProxy service changes
 
 - name: Enable HAProxy
   ansible.builtin.service:
