@@ -19,8 +19,9 @@ wireguard_peer_allowed_ips: "{{ wireguard_vps_address }}"
 wireguard_peer_endpoint: "5.161.216.148:51820"
 wireguard_persistent_keepalive: 25
 
+firewall_preserve_external_rules: true
 firewall_tcp_allow_rules:
-  - port: "{{ ssh_listen_port }}"
+  - { port: "{{ ssh_listen_port }}", iifname: tailscale0 }
   - port: 443
     source: 10.200.0.1
     iifname: "{{ wireguard_interface }}"
@@ -85,9 +86,10 @@ haproxy_tcp_forwards:
 
 haproxy_logs_relay:
   bind: 10.200.0.2:9443
-  backend: 10.10.40.61:443
-  hostname: logs.tansanrao.net
+  backend: 10.10.40.61:19532
+  hostname: journal.tansanrao.net
 
+monitoring_agent_journal_upload_url: "https://{{ haproxy_logs_relay.hostname }}:19532/insert/journald"
 monitoring_agent_listen_address: 10.10.40.21
 monitoring_agent_extra_systemd_units:
   - haproxy

@@ -10,8 +10,8 @@ all:
     connector:
       hosts:
         connector0:
-          ansible_host: 10.10.40.21
           ansible_user: ubuntu
+          ansible_ssh_common_args: -o HostKeyAlias=10.10.40.21 -o StrictHostKeyChecking=yes
     nexus_kb:
       hosts:
         nexus-kb:

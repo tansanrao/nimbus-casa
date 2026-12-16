@@ -5,7 +5,7 @@ Configures the hosts outside Kubernetes. All of them run UTC.
 | Group | Host | Roles |
 | --- | --- | --- |
 | `vps` | `gw0` over Tailscale (user `tansanrao`) | ssh_access, common, firewall, wireguard, acme_certificate, haproxy, gatus, monitoring_agent |
-| `connector` | `connector0`, `10.10.40.21` (user `ubuntu`) | ssh_access, common, firewall, wireguard, haproxy, monitoring_agent |
+| `connector` | `connector0` over Tailscale (user `ubuntu`) | ssh_access, common, firewall, wireguard, haproxy, monitoring_agent |
 | `nexus_kb` | `nexus-kb`, `10.10.40.23` (user `ubuntu`) | ssh_access, common, docker, nexus, cloudflared, monitoring_agent |
 | `gitlab` | `gitlab0`, `10.10.40.24` port 2022 (user `ubuntu`) | ssh_access, common, firewall, haproxy, gitlab, monitoring_agent |
 
@@ -22,6 +22,8 @@ OpenTofu creates the VMs on the NAS with cloud-init (see [opentofu/truenas/READM
 `ssh_access` runs first in each `site.yml` play. It fetches `https://github.com/<user>.keys` for each GitHub user in [`authorized_users`](../authorized_users) and replaces the login account's `authorized_keys` with those keys. If the file is empty or a user returns no keys, the role stops before replacing the keys. Make sure your key is on GitHub under one of those users before a run, or the run locks you out.
 
 For `gw0`, Ansible resolves the short name through Tailscale and checks the host key against `gw0.kiad.tansanrao.net`. The VPS accepts the managed keys only from Tailscale address ranges and disables direct root SSH. Use the Hetzner console for recovery.
+
+For `connector0`, Ansible connects to the Tailscale name and uses the original LAN address only to look up the trusted SSH host key. On a rebuild, use the VM console to enroll the connector in Tailscale and verify its host key before applying the firewall. Confirm a fresh SSH session works over `tailscale0` before closing the console.
 
 On a replacement gateway, verify the host key and enroll it in Tailscale first. Run `ansible-playbook gw0-admin.yml -e ansible_user=root` from this directory while bootstrap root SSH is available. Confirm `ansible vps -b -m command -a 'id -un'` returns `root` without the override before running `site.yml`.
 
@@ -52,7 +54,9 @@ On a rebuild, keep inbound TCP 22 closed at Hetzner until the host firewall is a
 - node_exporter listens on `monitoring_agent_listen_address`, with the systemd collector for the units in `monitoring_agent_systemd_units` and `monitoring_agent_extra_systemd_units`. Prometheus in k8s0 scrapes it from `monitoring_prometheus_source` (`group_vars/all.yml`).
 - `systemd-journal-upload` sends the journal to `monitoring_agent_journal_upload_url`. Its first start begins at the newest entry instead of uploading the whole journal. VictoriaLogs accepts uploads only from the addresses allowlisted in `kubernetes/apps/observability/victoria-logs/app/httproute.yaml`; add a new host there too.
 
-gw0 has no route home, so connector0 relays for it: `10.10.40.21:9101` and `:9102` forward to gw0's node_exporter and HAProxy metrics, and `10.200.0.2:9443` (`haproxy_logs_relay`) accepts only journald uploads over WireGuard and forwards them to `logs.tansanrao.net` over TLS. HAProxy on both hosts serves Prometheus metrics on `haproxy_prometheus_bind`.
+gw0 has no route home, so connector0 relays for it. `10.10.40.21:9101` and `:9102` forward to gw0's node_exporter and HAProxy metrics. HAProxy on both hosts serves Prometheus metrics on `haproxy_prometheus_bind`.
+
+connector0 sends its own journal and gw0's uploads to `journal.tansanrao.net:19532` over TLS. HAProxy accepts gw0's uploads over WireGuard at `10.200.0.2:9443` (`haproxy_logs_relay`). Before applying the connector configuration, check that local DNS resolves the journal hostname to `10.10.40.61` and that Envoy's `https-journald` listener has only `victoria-logs-edge` attached. Allow connector0 to reach TCP 19532 on that address from EDGE. Keep TCP 443 blocked there because it serves the internal apps.
 
 ## Commands
 
