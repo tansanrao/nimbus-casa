@@ -121,6 +121,43 @@ spec:
         certificateRefs:
           - kind: Secret
             name: tansanrao-net-production-tls
+    # UniFi can allow this port from EDGE without opening the shared :443.
+    - name: https-journald
+      protocol: HTTPS
+      port: 19532
+      hostname: journal.tansanrao.net
+      allowedRoutes:
+        kinds:
+          - kind: HTTPRoute
+        namespaces:
+          from: Selector
+          selector:
+            matchLabels:
+              kubernetes.io/metadata.name: observability
+      tls:
+        certificateRefs:
+          - kind: Secret
+            name: tansanrao-net-production-tls
+---
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: ClientTrafficPolicy
+metadata:
+  name: envoy-internal-journald
+spec:
+  targetRefs:
+    - group: gateway.networking.k8s.io
+      kind: Gateway
+      name: envoy-internal
+      sectionName: https-journald
+  # Both uploaders connect from connector0. Authorize the TCP peer.
+  clientIPDetection:
+    xForwardedFor:
+      numTrustedHops: 0
+  timeout:
+    http:
+      requestReceivedTimeout: 0s
+  tls:
+    minVersion: "1.2"
 ---
 apiVersion: gateway.envoyproxy.io/v1alpha1
 kind: BackendTrafficPolicy

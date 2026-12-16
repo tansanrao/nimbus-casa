@@ -97,6 +97,46 @@ spec:
             - 10.10.40.23/32 # nexus-kb
             - 10.10.40.24/32 # gitlab0
 ---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: victoria-logs-edge
+spec:
+  hostnames:
+    - journal.tansanrao.net
+  parentRefs:
+    - name: envoy-internal
+      namespace: network
+      sectionName: https-journald
+  rules:
+    - matches:
+        - method: POST
+          path:
+            type: Exact
+            value: /insert/journald/upload
+      backendRefs:
+        - name: victoria-logs
+          port: 9428
+---
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: SecurityPolicy
+metadata:
+  name: victoria-logs-edge
+spec:
+  targetRefs:
+    - group: gateway.networking.k8s.io
+      kind: HTTPRoute
+      name: victoria-logs-edge
+  authorization:
+    defaultAction: Deny
+    rules:
+      - name: connector0
+        action: Allow
+        principal:
+          clientCIDRs:
+            - 10.10.40.21/32 # Remove from both policies after the EDGE move.
+            - 10.10.50.21/32
+---
 # Every other write and admin path.
 apiVersion: gateway.networking.k8s.io/v1
 kind: HTTPRoute
