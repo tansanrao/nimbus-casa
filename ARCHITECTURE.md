@@ -64,7 +64,7 @@ WireGuard peers allow only each other's `/32` (`10.200.0.1` and `10.200.0.2`). n
 
 ### GitLab
 
-GitLab has its own Hetzner Floating IP, `5.161.18.14`, so git SSH can use port 22 while gw0's sshd keeps the primary address. Its public A records are managed by hand, outside external-dns.
+GitLab uses port 22 on its own Hetzner Floating IP. The [gw0 firewalls](ansible/README.md#gw0-firewalls) allow public GitLab SSH while restricting administrative SSH to Tailscale. Its public A records are managed by hand, outside external-dns.
 
 1. nftables on gw0 rewrites `5.161.18.14` ports 22, 80 and 443 to 10022, 10080 and 10443. HAProxy forwards those as TCP with PROXY v2 to the same ports on `10.200.0.2`.
 2. connector0 accepts them only from `10.200.0.1` on `wg0` and forwards them, still with the client's PROXY header, to the same ports on `10.10.40.24`.

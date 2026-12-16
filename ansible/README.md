@@ -29,6 +29,22 @@ Host-specific keys go in `ssh_access_extra_keys` in group or host vars.
 
 Other accounts, such as root on the Ubuntu VMs, are left alone.
 
+## gw0 firewalls
+
+Manage the Cloud Firewall manually in the [Hetzner Console](https://console.hetzner.com/). Under **Resources**, attach it only to `gw0`. Leave outbound rules empty to allow outbound connections. Hetzner drops new inbound connections outside these rules unless another attached firewall allows them.
+
+| Protocol | Port | Allowed sources | Purpose |
+| --- | --- | --- | --- |
+| TCP | 22 | Any IPv4 | GitLab SSH on the Floating IP |
+| TCP | 80 | Any IPv4 and IPv6 | HTTP redirects and ACME validation |
+| TCP | 443 | Any IPv4 and IPv6 | HTTPS |
+| UDP | 51820 | Any IPv4 and IPv6 | WireGuard to `connector0` |
+| ICMP | All | Any IPv4 and IPv6 | Diagnostics and path MTU discovery |
+
+**Hetzner allows TCP 22 on both public IPv4 addresses.** Only the [host firewall](group_vars/vps.yml) distinguishes them. It redirects GitLab SSH on the Floating IP to HAProxy on port 10022 and accepts remote administrative SSH only on `tailscale0`. Keep the translated ports and monitoring ports out of the Cloud Firewall.
+
+On a rebuild, keep inbound TCP 22 closed at Hetzner until the host firewall is active and a fresh Tailscale login with sudo works. Then enable the IPv4 rule and verify that GitLab SSH answers on the Floating IP while neither primary public address accepts SSH. Use the [Ansible firewall role](roles/firewall/templates/nftables.conf.j2) to reload rules without flushing Tailscale's chains.
+
 ## Monitoring
 
 `monitoring_agent` installs Debian's `prometheus-node-exporter` and `systemd-journal-remote` on every host:
