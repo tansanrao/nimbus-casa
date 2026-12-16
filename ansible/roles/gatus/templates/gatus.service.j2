@@ -9,9 +9,15 @@ Environment=PODMAN_SYSTEMD_UNIT=%n
 Restart=always
 RestartSec=10
 ExecStartPre=-/usr/bin/podman rm -f {{ gatus_service_name }}
+# Host networking keeps the loopback-only HAProxy health check and UI working.
+# :U transfers the existing SQLite database and WAL after the old process stops.
 ExecStart=/usr/bin/podman run --rm --name {{ gatus_service_name }} --network host \
+  --user {{ gatus_account.uid }}:{{ gatus_account.group }} \
+  --cap-drop=ALL --security-opt=no-new-privileges \
+  --read-only --read-only-tmpfs=false --tmpfs /tmp:rw,noexec,nosuid,nodev,size=16m \
+  --memory=256m --pids-limit=128 \
   --volume {{ gatus_config_dir }}/config.yaml:/config/config.yaml:ro \
-  --volume {{ gatus_data_dir }}:/data \
+  --volume {{ gatus_data_dir }}:/data:U \
   {{ gatus_image }}
 ExecStop=/usr/bin/podman stop -t 10 {{ gatus_service_name }}
 

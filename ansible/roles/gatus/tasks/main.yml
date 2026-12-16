@@ -6,32 +6,48 @@
     update_cache: true
     cache_valid_time: 3600
 
+- name: Create the Gatus group
+  ansible.builtin.group:
+    name: gatus
+    system: true
+
+- name: Create the Gatus runtime account
+  ansible.builtin.user:
+    name: gatus
+    group: gatus
+    system: true
+    create_home: false
+    shell: /usr/sbin/nologin
+    password_lock: true
+  register: gatus_account
+
 - name: Create Gatus config directory
   ansible.builtin.file:
     path: "{{ gatus_config_dir }}"
     state: directory
     owner: root
     group: root
-    mode: "0755"
+    mode: "0700"
 
+# Podman takes ownership of the entire SQLite directory at container start.
 - name: Create Gatus data directory
   ansible.builtin.file:
     path: "{{ gatus_data_dir }}"
     state: directory
-    owner: root
-    group: root
-    mode: "0755"
+    mode: "0700"
+  notify: Restart Gatus
 
 - name: Configure Gatus
   ansible.builtin.template:
     src: config.yaml.j2
     dest: "{{ gatus_config_dir }}/config.yaml"
     owner: root
-    group: root
-    mode: "0600"
+    group: "{{ gatus_account.group | default(omit) }}"
+    mode: "0640"
   no_log: true
   notify: Restart Gatus
 
+# A first check-mode run cannot allocate the numeric IDs used by Podman.
 - name: Configure Gatus systemd service
   ansible.builtin.template:
     src: gatus.service.j2
@@ -39,6 +55,7 @@
     owner: root
     group: root
     mode: "0644"
+  when: not ansible_check_mode or gatus_account.uid is defined
   notify: Restart Gatus
 
 - name: Enable Gatus

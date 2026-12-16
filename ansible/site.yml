@@ -34,6 +34,7 @@
     # After haproxy, which routes the HTTP-01 challenge to certbot.
     - role: acme_certificate
     - role: gatus
+      tags: gatus
     - role: monitoring_agent
 
 - name: Configure home connector hosts
