@@ -4,8 +4,9 @@ all:
     vps:
       hosts:
         gw0.kiad.tansanrao.net:
-          ansible_host: gw0.kiad.tansanrao.net
-          ansible_user: root
+          ansible_host: gw0
+          ansible_user: tansanrao
+          ansible_ssh_common_args: -o HostKeyAlias=gw0.kiad.tansanrao.net -o StrictHostKeyChecking=yes
     connector:
       hosts:
         connector0:

@@ -1,0 +1,27 @@
+---
+- name: Bootstrap private administration without changing the root login
+  hosts: gw0.kiad.tansanrao.net
+  become: true
+  gather_facts: false
+  vars:
+    ssh_access_user: tansanrao
+
+  tasks:
+    - name: Create a key-only administrator
+      ansible.builtin.user:
+        name: "{{ ssh_access_user }}"
+        shell: /bin/bash
+        password_lock: true
+
+    - name: Install administrator keys
+      ansible.builtin.include_role:
+        name: ssh_access
+
+    - name: Allow noninteractive Ansible privilege escalation
+      ansible.builtin.copy:
+        dest: "/etc/sudoers.d/90-{{ ssh_access_user }}"
+        content: "{{ ssh_access_user }} ALL=(ALL:ALL) NOPASSWD: ALL\n"
+        owner: root
+        group: root
+        mode: "0440"
+        validate: /usr/sbin/visudo -cf %s

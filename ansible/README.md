@@ -4,7 +4,7 @@ Configures the hosts outside Kubernetes. All of them run UTC.
 
 | Group | Host | Roles |
 | --- | --- | --- |
-| `vps` | `gw0.kiad.tansanrao.net` (user `root`) | ssh_access, common, firewall, wireguard, acme_certificate, haproxy, gatus, monitoring_agent |
+| `vps` | `gw0` over Tailscale (user `tansanrao`) | ssh_access, common, firewall, wireguard, acme_certificate, haproxy, gatus, monitoring_agent |
 | `connector` | `connector0`, `10.10.40.21` (user `ubuntu`) | ssh_access, common, firewall, wireguard, haproxy, monitoring_agent |
 | `nexus_kb` | `nexus-kb`, `10.10.40.23` (user `ubuntu`) | ssh_access, common, docker, nexus, cloudflared, monitoring_agent |
 | `gitlab` | `gitlab0`, `10.10.40.24` port 2022 (user `ubuntu`) | ssh_access, common, firewall, haproxy, gitlab, monitoring_agent |
@@ -19,7 +19,11 @@ OpenTofu creates the VMs on the NAS with cloud-init (see [opentofu/truenas/READM
 
 ## SSH access
 
-`ssh_access` runs first in every play. It fetches `https://github.com/<user>.keys` for each GitHub user in [`authorized_users`](../authorized_users) and replaces the `authorized_keys` of the account Ansible logs in as (`ansible_user`: root on gw0, `ubuntu` on the VMs) with those keys, removing any other key. If the file is empty or a user returns no keys, the play fails before anything is written. Make sure your key is on GitHub under one of those users before a run, or the run locks you out.
+`ssh_access` runs first in each `site.yml` play. It fetches `https://github.com/<user>.keys` for each GitHub user in [`authorized_users`](../authorized_users) and replaces the login account's `authorized_keys` with those keys. If the file is empty or a user returns no keys, the role stops before replacing the keys. Make sure your key is on GitHub under one of those users before a run, or the run locks you out.
+
+For `gw0`, Ansible resolves the short name through Tailscale and checks the host key against `gw0.kiad.tansanrao.net`. The VPS accepts the managed keys only from Tailscale address ranges and disables direct root SSH. Use the Hetzner console for recovery.
+
+On a replacement gateway, verify the host key and enroll it in Tailscale first. Run `ansible-playbook gw0-admin.yml -e ansible_user=root` from this directory while bootstrap root SSH is available. Confirm `ansible vps -b -m command -a 'id -un'` returns `root` without the override before running `site.yml`.
 
 Host-specific keys go in `ssh_access_extra_keys` in group or host vars.
 

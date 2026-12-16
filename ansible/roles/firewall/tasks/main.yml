@@ -7,12 +7,14 @@
     cache_valid_time: 3600
 
 - name: Configure nftables
+  tags: firewall_config
   ansible.builtin.template:
     src: nftables.conf.j2
     dest: "{{ nftables_config_path }}"
     owner: root
     group: root
     mode: "0644"
+    validate: /usr/sbin/nft -c -f %s
   notify:
     - Validate nftables configuration
     - Reload nftables

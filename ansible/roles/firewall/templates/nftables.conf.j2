@@ -1,6 +1,15 @@
 #!/usr/sbin/nft -f
 
+{% if firewall_preserve_external_rules | default(false) %}
+# Tailscale shares ip nat. Replace only our filter table and DNAT chains.
+destroy table inet filter
+# At boot the parent table may not exist yet.
+add table ip nat
+destroy chain ip nat prerouting
+destroy chain ip nat output
+{% else %}
 flush ruleset
+{% endif %}
 
 table inet filter {
   chain input {

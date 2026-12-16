@@ -59,13 +59,14 @@
     dest: "{{ ssh_access_keys_file }}"
     content: |
       # Managed by Ansible (ssh_access). Edits are overwritten on the next run.
+      {% set prefix = 'from="' ~ ssh_access_from ~ '" ' if ssh_access_from is defined else '' %}
       {% for result in ssh_access_github_keys.results %}
       {% for key in result.content.splitlines() | map('trim') | select('match', 'ssh-') %}
-      {{ key }} github:{{ result.item }}
+      {{ prefix }}{{ key }} github:{{ result.item }}
       {% endfor %}
       {% endfor %}
       {% for key in ssh_access_extra_keys %}
-      {{ key }}
+      {{ prefix }}{{ key }}
       {% endfor %}
     owner: "{{ ssh_access_uid }}"
     group: "{{ ssh_access_gid }}"

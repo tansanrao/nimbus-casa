@@ -23,9 +23,12 @@ wireguard_local_address: "{{ wireguard_vps_address }}"
 wireguard_peer_allowed_ips: "{{ wireguard_connector_address }}"
 connector_haproxy_backend: 10.200.0.2:443
 
+ssh_access_from: "100.64.0.0/10,fd7a:115c:a1e0::/48"
+ssh_permit_root_login: "no"
 ssh_listen_port: 22
+firewall_preserve_external_rules: true
 firewall_tcp_allow_rules:
-  - port: "{{ ssh_listen_port }}"
+  - { port: "{{ ssh_listen_port }}", iifname: tailscale0 }
   - port: 80
   - port: 443
   - { port: 10022, destination: "{{ gitlab_public_ipv4 }}", dnat_only: true }

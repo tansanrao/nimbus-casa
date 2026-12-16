@@ -81,12 +81,14 @@
   notify: Restart apt-daily-upgrade timer
 
 - name: Configure SSH hardening drop-in
+  tags: ssh_hardening
   ansible.builtin.template:
     src: sshd-hardening.conf.j2
     dest: "{{ ssh_hardening_drop_in }}"
     owner: root
     group: root
     mode: "0644"
+    validate: /usr/sbin/sshd -t -f %s
   notify:
     - Validate sshd configuration
     - Reload sshd
