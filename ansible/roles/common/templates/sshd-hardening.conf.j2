@@ -2,3 +2,6 @@ PermitRootLogin {{ ssh_permit_root_login | default('prohibit-password') }}
 PasswordAuthentication no
 KbdInteractiveAuthentication no
 X11Forwarding no
+{% if ssh_disable_forwarding | default(false) %}
+DisableForwarding yes
+{% endif %}
