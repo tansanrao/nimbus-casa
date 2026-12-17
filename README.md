@@ -60,6 +60,9 @@ Run `scripts/check-postgres.py --live` and the `scripts/verify-*.py` scripts aga
 
 ## Docs
 
+- [Administration and relay isolation](ARCHITECTURE.md#administration-and-relay-isolation)
+- [Tailscale policy and recovery](tailscale/README.md)
+- [Sandcrawler snapshots and Immich backups](docs/immich-backups.md)
 - [Workload isolation](docs/workload-isolation.md)
 - [OpenEBS LVM and VolSync](kubernetes/apps/openebs-system/openebs/README.md)
 - [VMs on the NAS](opentofu/truenas/README.md)

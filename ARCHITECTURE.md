@@ -46,6 +46,16 @@ UniFi blocks new connections between EDGE and HOMELAB except for these TCP desti
 | `connector0` | Envoy internal `10.10.40.61` | 19532 only, never 443 |
 | `k8s0` | `connector0` | 9100, 8405, 9101, 9102 |
 
+## Administration and relay isolation
+
+The [Tailscale policy](tailscale/README.md) grants three administrator devices unrestricted access to managed infrastructure and each other. The encrypted policy keeps device identities out of plaintext documentation. Apply it in the Tailscale console. The retired operator and orb integrations no longer have enrollment trust. UniFi Teleport remains a separate recovery path.
+
+Both relays accept administrative SSH over Tailscale. On `gw0`, the named administrator account retains both administrators' keys. Direct root SSH and OpenSSH forwarding are disabled. The Hetzner Cloud Firewall is manual; Ansible manages the host firewall, sandboxes HAProxy on both relays and runs Gatus on `gw0` as a non-root user with a read-only filesystem and resource limits. See the [firewall rules and rebuild order](ansible/README.md#gw0-firewalls).
+
+The [EDGE bridge](opentofu/truenas/README.md#edge-bridge) uses the second Mellanox port on Sandcrawler, directly connected to the Cloud Gateway Fiber. The Pro Max 16 carries the separate HOMELAB connection. UniFi owns the port profile and inter-zone rules; TrueNAS owns the unnumbered bridge and IPv6 tunables. The migration moved the connector's only NIC to EDGE. Public services and metrics were checked after cutover and the disposable test VM was removed.
+
+The relays route traffic without checking application entitlements. Gatehouse is a design only. It would require authorization before forwarding external requests while leaving local DNS and LAN access independent of the public relay.
+
 ## Ingress
 
 ```mermaid
@@ -109,6 +119,8 @@ Dragonfly in `database` provides the Redis-compatible cache.
 
 Jellyfin and Immich run on the NAS as HexOS apps with the Arc GPU and local accounts, so they keep working while k8s0 is down. Seerr and Jellystat run there too, next to Jellyfin.
 
+HexOS manages Photos restore points. The [Immich backup runbook](docs/immich-backups.md) covers the separate Backrest app, encrypted B2 repository and outstanding recovery checks. HexOS account MFA does not govern direct TrueNAS logins.
+
 ## Configuration layers
 
 - Flux (`kubernetes/`) owns everything in the cluster.
@@ -116,7 +128,7 @@ Jellyfin and Immich run on the NAS as HexOS apps with the Arc GPU and local acco
 - Ansible (`ansible/`) configures the VPS, `connector0`, `nexus-kb` and `gitlab0`.
 - talhelper (`talos-runner/`) configures `runner0`; its helmfile deploys gitlab-runner.
 
-Every host and the cluster run in UTC, and schedules are written in UTC. Daily jobs that matter to users, such as backups, upgrades and reboots, run between 07:00 and 09:00 UTC, which is 02:00 to 04:00 EST or 03:00 to 05:00 EDT, quiet hours on the US East Coast all year. Backups start at 07:00, Ubuntu hosts install upgrades from 07:00 and reboot at 08:30 when an upgrade needs it, and Recyclarr syncs at 08:00. TrueNAS scrubs its pools from Sunday 07:00 when the last scrub is over 35 days old; that schedule lives in TrueNAS, not here. Kubernetes CronJobs use the cluster's UTC clock even when the pod sets `TZ`.
+Every host and the cluster run in UTC, and schedules are written in UTC. Backrest runs at 03:00 UTC after Immich's database dump. The usual maintenance window is 07:00 to 09:00 UTC, which is 02:00 to 04:00 EST or 03:00 to 05:00 EDT. Other backups start at 07:00, Ubuntu hosts install upgrades from 07:00 and reboot at 08:30 when an upgrade needs it, and Recyclarr syncs at 08:00. TrueNAS scrubs its pools from Sunday 07:00 when the last scrub is over 35 days old; that schedule lives in TrueNAS, not here. Kubernetes CronJobs use the cluster's UTC clock even when the pod sets `TZ`.
 
 Secrets are SOPS-encrypted with age: `*.sops.yaml` in `kubernetes/` and `talos/`, `group_vars/*.sops.yml` in `ansible/`. Kubernetes apps also read secrets from 1Password through External Secrets. Keep secrets out of OpenTofu state.
 
@@ -126,15 +138,15 @@ Prometheus, Alertmanager and Grafana run in `observability` and are served on `e
 
 Prometheus also scrapes the hosts outside Kubernetes, from k8s0's node address `10.10.40.40`: node_exporter on TrueNAS (`sandcrawler`), `connector0`, `nexus-kb`, `gitlab0` and `gw0`; smartctl_exporter on TrueNAS; HAProxy on `connector0` and `gw0`; and Garage. `gw0`'s exporters are reached through TCP relays on `connector0` (ports 9101 and 9102) over WireGuard. Each host's `instance` label is its hostname.
 
-`connector0` sends its journal and `gw0`'s uploads to `journal.tansanrao.net:19532` over TLS. `gw0` reaches the relay over WireGuard. `nexus-kb` and `gitlab0` upload directly to `logs.tansanrao.net:443`. TrueNAS runs its exporters and Fluent Bit as a custom app (`truenas/monitoring/`).
+`connector0` sends its journal and `gw0`'s uploads to the dedicated upload-only listener at `journal.tansanrao.net:19532` over TLS. `gw0` reaches the relay over WireGuard. The old HOMELAB allowance was removed. The journal uploader backlog remains unresolved; healthy metrics do not confirm log delivery. `nexus-kb` and `gitlab0` upload directly to `logs.tansanrao.net:443`. TrueNAS runs its exporters and Fluent Bit as a custom app (`truenas/monitoring/`).
 
 Alertmanager in `observability` sends warnings to Pushover at normal priority every 12 h and critical alerts at high priority every 4 h. Its always-firing `Watchdog` alert is a heartbeat: every 5 minutes it posts to Gatus on `gw0` at `https://gw0.kiad.tansanrao.net/api/v1/endpoints/monitoring_alertmanager/external` with a bearer token, over the internet rather than the tunnel. Gatus pages through Pushover when no heartbeat arrives for 15 minutes, which covers Alertmanager, Prometheus, the cluster, the home connection and the NAS being down.
 
-On `gw0`, HAProxy terminates TLS only for `gw0.kiad.tansanrao.net` and `status.tansanrao.net`, with one Let's Encrypt certificate for both. It passes `POST` requests for Gatus's external endpoint API, and `GET` and `HEAD` requests for `status.tansanrao.net` to Gatus's read-only UI, except `/metrics`; everything else gets 403. certbot validates with the HTTP-01 challenge: HAProxy sends `/.well-known/acme-challenge/` for those hostnames on port 80 to certbot's standalone server on `127.0.0.1:8402`, so no DNS API credentials are involved. Every other hostname is still passed through to Kubernetes, and Gatus itself listens on `127.0.0.1` only.
+On `gw0`, HAProxy terminates TLS only for `gw0.kiad.tansanrao.net` and `status.tansanrao.net`, with one Let's Encrypt certificate for both. It passes `POST` requests for Gatus's external endpoint API, and `GET` and `HEAD` requests for `status.tansanrao.net` to Gatus's read-only UI, except `/metrics`; everything else gets 403. certbot validates with the HTTP-01 challenge: HAProxy sends `/.well-known/acme-challenge/` for those hostnames on port 80 to certbot's standalone server on `127.0.0.1:8402`, so no DNS API credentials are involved. Gatus listens on `127.0.0.1` only. Other applications follow the [ingress routes](#ingress).
 
 ## Not built yet
 
-- L7 TLS termination on the VPS for services on separate VMs. The HAProxy map `vm-services.map` exists but is unused, so every TLS connection goes to Kubernetes.
+- L7 TLS termination on the VPS for services on separate VMs. The HAProxy map `vm-services.map` exists but is unused.
 - External checks from the VPS. Gatus on `gw0` only watches Alertmanager's heartbeat; in-cluster Gatus covers internal checks.
 - Off-site replication of Garage.
 
