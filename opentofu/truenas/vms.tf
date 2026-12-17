@@ -8,7 +8,10 @@ locals {
   production_vms = {
     connector0 = {
       os            = "ubuntu"
-      address       = "10.10.40.21"
+      address       = "10.10.50.21"
+      nic_attach    = "br2"
+      ipv4_gateway  = "10.10.50.1"
+      dns_servers   = ["10.10.50.1"]
       mac           = "02:ca:5a:40:00:21"
       autostart     = true
       running       = true
@@ -68,7 +71,7 @@ locals {
       ssh_port      = 0
       talos_dir     = "talos"
     }
-    # Untrusted CI jobs, on HOMELAB like the rest. A Cilium policy inside it
+    # Untrusted CI jobs on HOMELAB. A Cilium policy inside it
     # keeps job pods off private addresses (talos-runner/gitlab-runner).
     runner0 = {
       os            = "talos"
@@ -119,10 +122,29 @@ locals {
     }
   }
 
+  homelab = {
+    nic_attach   = var.nic_attach
+    ipv4_gateway = var.ipv4_gateway
+    dns_servers  = var.dns_servers
+  }
+
   # The test workspace has its own state and holds only the test VMs, so a
   # test never plans a change to the production VMs. -target cannot isolate
   # one VM: it pulls in every instance of the resources a VM depends on.
-  vms = terraform.workspace == "test" ? local.test_vms : local.production_vms
+  vms = terraform.workspace == "test" ? {
+    for name, vm in local.test_vms : name => merge(local.homelab, vm)
+    } : {
+    for name, vm in local.production_vms : name => merge(local.homelab, vm)
+  }
+  network_config = {
+    for name, vm in local.vms : name => templatefile("${path.module}/cloud-init/network-config.yaml.tftpl", {
+      dns_search_domains = jsonencode([var.dns_domain])
+      dns_servers        = jsonencode(vm.dns_servers)
+      ipv4_cidr          = "${vm.address}/24"
+      ipv4_gateway       = vm.ipv4_gateway
+      mac_address        = vm.mac
+    })
+  }
 
   media_dir    = data.truenas_dataset.install_media.mountpoint
   ubuntu_image = "${local.media_dir}/ubuntu-26.04-server-cloudimg-amd64.qcow2"
@@ -247,13 +269,7 @@ resource "terraform_data" "seed" {
         ssh_port            = each.value.ssh_port
         ssh_username        = var.ssh_username
       })
-      NETWORK_CONFIG = templatefile("${path.module}/cloud-init/network-config.yaml.tftpl", {
-        dns_search_domains = jsonencode([var.dns_domain])
-        dns_servers        = jsonencode(var.dns_servers)
-        ipv4_cidr          = "${each.value.address}/24"
-        ipv4_gateway       = var.ipv4_gateway
-        mac_address        = each.value.mac
-      })
+      NETWORK_CONFIG = local.network_config[each.key]
     }
   }
 
@@ -329,7 +345,7 @@ resource "truenas_vm_device" "nic" {
   attributes = jsonencode({
     dtype      = "NIC"
     type       = "VIRTIO"
-    nic_attach = var.nic_attach
+    nic_attach = each.value.nic_attach
     mac        = each.value.mac
   })
 }
@@ -369,7 +385,7 @@ resource "truenas_vm_device" "display" {
   attributes_secrets_wo_version = 1
 }
 
-# Starts each VM once its devices exist, and restarts it when one changes.
+# Starts each VM once its devices exist, and restarts it when a device ID changes.
 # A VM stopped outside OpenTofu, such as from HexOS, plans its way back to
 # running. A VM with running = false is created and left off.
 resource "truenas_vm_power" "vm" {

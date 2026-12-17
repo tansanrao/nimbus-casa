@@ -54,8 +54,8 @@ spec:
 ---
 # systemd-journal-upload from the hosts. Before systemd 258 it cannot send
 # credentials, so Envoy allows only these client addresses; envoy-internal
-# sees them unchanged (Cilium DSR, one node). Keep in sync with the hosts in
-# ansible/site.yml that run monitoring_agent.
+# sees them unchanged (Cilium DSR, one node). Both relays use the separate
+# https-journald listener below.
 apiVersion: gateway.networking.k8s.io/v1
 kind: HTTPRoute
 metadata:
@@ -93,7 +93,6 @@ spec:
         action: Allow
         principal:
           clientCIDRs:
-            - 10.10.40.21/32 # connector0, also relaying gw0
             - 10.10.40.23/32 # nexus-kb
             - 10.10.40.24/32 # gitlab0
 ---
@@ -134,7 +133,6 @@ spec:
         action: Allow
         principal:
           clientCIDRs:
-            - 10.10.40.21/32 # Remove from both policies after the EDGE move.
             - 10.10.50.21/32
 ---
 # Every other write and admin path.

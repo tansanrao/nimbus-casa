@@ -54,7 +54,7 @@ On a rebuild, keep inbound TCP 22 closed at Hetzner until the host firewall is a
 - node_exporter listens on `monitoring_agent_listen_address`, with the systemd collector for the units in `monitoring_agent_systemd_units` and `monitoring_agent_extra_systemd_units`. Prometheus in k8s0 scrapes it from `monitoring_prometheus_source` (`group_vars/all.yml`).
 - `systemd-journal-upload` sends the journal to `monitoring_agent_journal_upload_url`. Its first start begins at the newest entry instead of uploading the whole journal. VictoriaLogs accepts uploads only from the addresses allowlisted in `kubernetes/apps/observability/victoria-logs/app/httproute.yaml`; add a new host there too.
 
-gw0 has no route home, so connector0 relays for it. `10.10.40.21:9101` and `:9102` forward to gw0's node_exporter and HAProxy metrics. HAProxy on both hosts serves Prometheus metrics on `haproxy_prometheus_bind`.
+gw0 has no route home, so connector0 relays for it. `10.10.50.21:9101` and `:9102` forward to gw0's node_exporter and HAProxy metrics. `connector_ipv4` in `group_vars/all.yml` sets the relay and exporter addresses and the source GitLab trusts on its PROXY ports.
 
 connector0 sends its own journal and gw0's uploads to `journal.tansanrao.net:19532` over TLS. HAProxy accepts gw0's uploads over WireGuard at `10.200.0.2:9443` (`haproxy_logs_relay`). Before applying the connector configuration, check that local DNS resolves the journal hostname to `10.10.40.61` and that Envoy's `https-journald` listener has only `victoria-logs-edge` attached. Allow connector0 to reach TCP 19532 on that address from EDGE. Keep TCP 443 blocked there because it serves the internal apps.
 

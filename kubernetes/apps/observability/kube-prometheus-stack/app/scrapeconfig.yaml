@@ -15,11 +15,11 @@ spec:
     - targets: ["10.10.40.10:9100"]
       labels:
         instance: sandcrawler
-    - targets: ["10.10.40.21:9100"]
+    - targets: ["10.10.50.21:9100"]
       labels:
         instance: connector0
     # Through connector0's relay over WireGuard.
-    - targets: ["10.10.40.21:9101"]
+    - targets: ["10.10.50.21:9101"]
       labels:
         instance: gw0
     - targets: ["10.10.40.23:9100"]
@@ -50,11 +50,11 @@ metadata:
 spec:
   jobName: haproxy
   staticConfigs:
-    - targets: ["10.10.40.21:8405"]
+    - targets: ["10.10.50.21:8405"]
       labels:
         instance: connector0
     # Through connector0's relay over WireGuard.
-    - targets: ["10.10.40.21:9102"]
+    - targets: ["10.10.50.21:9102"]
       labels:
         instance: gw0
 ---

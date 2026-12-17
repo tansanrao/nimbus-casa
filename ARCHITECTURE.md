@@ -2,7 +2,7 @@
 
 Nimbus Casa is a single-host homelab. Public traffic enters through a Hetzner VPS and reaches Kubernetes over a WireGuard tunnel to a home connector VM. Cloudflare only serves DNS.
 
-Last updated: 2026-11-15
+Last updated: 2026-12-16
 
 ## Hosts
 
@@ -10,7 +10,7 @@ Last updated: 2026-11-15
 | --- | --- | --- | --- |
 | HexOS on TrueNAS 25.10 (`sandcrawler`) | `10.10.40.10` | Bare-metal NAS, NFS exports and hypervisor for every VM below. TrueNAS's interface is on ports 81 and 444 | Manual; VMs by `opentofu/` |
 | `k8s0` | `10.10.40.40` | Single-node Talos Kubernetes cluster | `talos/`, `kubernetes/` |
-| `connector0` | `10.10.40.21` | WireGuard and HAProxy endpoint for the VPS | `opentofu/`, `ansible/` |
+| `connector0` | `10.10.50.21` | WireGuard and HAProxy endpoint for the VPS | `opentofu/`, `ansible/` |
 | `nexus-kb` | `10.10.40.23` | Ubuntu 26.04 host for the Nexus application | `opentofu/`, `ansible/` |
 | `gitlab0` | `10.10.40.24` | GitLab EE (Omnibus) on Ubuntu 26.04: `code.twicecooked.software` and `registry.twicecooked.software` | `opentofu/`, `ansible/` |
 | `runner0` | `10.10.40.25` | Single-node Talos cluster running gitlab-runner. Untrusted CI jobs | `talos-runner/` |
@@ -25,16 +25,26 @@ There is one NAS host, which also runs every VM, so it is the largest single poi
 | MGMT | `10.10.1.0/24` | UniFi and HexOS/TrueNAS admin interfaces |
 | LAN | `10.10.10.0/24` | Trusted user devices |
 | IOT | `10.10.20.0/24` | Smart home devices, minimal egress |
-| HOMELAB | `10.10.40.0/24` | The NAS, its VMs and services |
+| HOMELAB | `10.10.40.0/24` | The NAS, application VMs and services |
+| EDGE | `10.10.50.0/24` | VLAN 50 in UniFi's DMZ zone. Only `connector0`, with gateway and DNS `10.10.50.1` |
 
 HOMELAB allocation:
 
 - `10.10.40.1`: UniFi gateway.
-- `10.10.40.21`–`10.10.40.39`: static VM addresses. In use: `connector0` `.21`, `nexus-kb` `.23`, `gitlab0` `.24`, `runner0` `.25`.
+- `10.10.40.21`–`10.10.40.39`: static VM addresses. In use: `nexus-kb` `.23`, `gitlab0` `.24`, `runner0` `.25`.
 - `10.10.40.41`–`10.10.40.99`: Kubernetes node, Cilium LoadBalancer and service addresses. In use: SMTP relay `10.10.40.55`, Envoy internal `10.10.40.61`, Envoy external `10.10.40.62`, Dragonfly `10.10.40.71` and the authentik LDAP outpost `10.10.40.72`.
 - `10.10.40.100`–`10.10.40.250`: DHCP.
 
-The VMs sit only on HOMELAB. The VPS never gets a route to MGMT, LAN, IOT or the HOMELAB subnet.
+Only `connector0` uses `br2`. UniFi routes its traffic to HOMELAB. The VPS has a WireGuard route to the connector peer only. Both relays use Tailscale for administration.
+
+UniFi blocks new connections between EDGE and HOMELAB except for these TCP destinations. Allow return traffic for each rule.
+
+| Source | Destination | Ports |
+| --- | --- | --- |
+| `connector0` | Envoy external `10.10.40.62` and NAS proxy `10.10.40.10` | 443 |
+| `connector0` | GitLab `10.10.40.24` | 10022, 10080, 10443 |
+| `connector0` | Envoy internal `10.10.40.61` | 19532 only, never 443 |
+| `k8s0` | `connector0` | 9100, 8405, 9101, 9102 |
 
 ## Ingress
 
@@ -71,7 +81,7 @@ GitLab uses port 22 on its own Hetzner Floating IP. The [gw0 firewalls](ansible/
 3. On gitlab0, HAProxy owns every client-facing port. The 100xx ports accept PROXY only from connector0 (nftables). Ports 22, 80 and 443 take direct LAN, HOMELAB and runner0 connections, which cannot send a header. Both sets forward with PROXY v2 to Omnibus nginx (`127.0.0.1:80/443`) and `gitlab-sshd` (`127.0.0.1:2222`), which require it. GitLab therefore logs real client addresses on every path.
 4. nginx terminates TLS with one Let's Encrypt certificate for both hostnames, issued over HTTP-01 through the same path. Admin OpenSSH on gitlab0 is on port 2022.
 
-runner0 sits on HOMELAB with everything else. Cilium on runner0 limits CI job pods to cluster DNS, `10.10.40.24:443` and the public internet, and blocks every other private address, the node's own APIs included ([policy](talos-runner/gitlab-runner/networkpolicy.yaml)). The limit lives inside the VM, so a job that escapes its container to the node is not held by it; Proxmox's per-VM firewall used to cover that case, and a separate VLAN with UniFi rules would again. runner0 has no Flux and never holds the repository's age key; `task runner:deploy` installs gitlab-runner from a workstation.
+runner0 shares HOMELAB with GitLab. Cilium on runner0 limits CI job pods to cluster DNS, `10.10.40.24:443` and the public internet, and blocks every other private address, the node's own APIs included ([policy](talos-runner/gitlab-runner/networkpolicy.yaml)). The limit lives inside the VM, so a job that escapes its container to the node is not held by it; Proxmox's per-VM firewall used to cover that case, and a separate VLAN with UniFi rules would again. runner0 has no Flux and never holds the repository's age key; `task runner:deploy` installs gitlab-runner from a workstation.
 
 Cloudflare Tunnel was removed from the cluster in April 2026. `nexus-kb` is the exception: a separate Cloudflare tunnel on that host forwards `app.nexus-kb.com` (see [ansible/README.md](ansible/README.md)).
 
@@ -114,7 +124,9 @@ Secrets are SOPS-encrypted with age: `*.sops.yaml` in `kubernetes/` and `talos/`
 
 Prometheus, Alertmanager and Grafana run in `observability` and are served on `envoy-internal` at `prometheus.tansanrao.net`, `alertmanager.tansanrao.net` and `grafana.tansanrao.net`, with a `*.tansanrao.net` certificate on a listener of its own. UniFi DNS is the only resolver for these names; Cloudflare has no record. Fluent Bit ships every container's logs to VictoriaLogs in the same namespace, which keeps 7 days or 50 GiB and serves `logs.tansanrao.net`.
 
-Prometheus also scrapes the hosts outside Kubernetes, from k8s0's node address `10.10.40.40`: node_exporter on TrueNAS (`sandcrawler`), `connector0`, `nexus-kb`, `gitlab0` and `gw0`; smartctl_exporter on TrueNAS; HAProxy on `connector0` and `gw0`; and Garage. `gw0`'s exporters are reached through TCP relays on `connector0` (ports 9101 and 9102) over WireGuard. Each host's `instance` label is its hostname. The hosts send their journals with `systemd-journal-upload` to `logs.tansanrao.net/insert/journald`, which accepts only their addresses; `gw0` sends plain HTTP over WireGuard to `connector0`'s logs relay, which allows only journald uploads and forwards them over TLS. TrueNAS runs its exporters and Fluent Bit as a custom app (`truenas/monitoring/`).
+Prometheus also scrapes the hosts outside Kubernetes, from k8s0's node address `10.10.40.40`: node_exporter on TrueNAS (`sandcrawler`), `connector0`, `nexus-kb`, `gitlab0` and `gw0`; smartctl_exporter on TrueNAS; HAProxy on `connector0` and `gw0`; and Garage. `gw0`'s exporters are reached through TCP relays on `connector0` (ports 9101 and 9102) over WireGuard. Each host's `instance` label is its hostname.
+
+`connector0` sends its journal and `gw0`'s uploads to `journal.tansanrao.net:19532` over TLS. `gw0` reaches the relay over WireGuard. `nexus-kb` and `gitlab0` upload directly to `logs.tansanrao.net:443`. TrueNAS runs its exporters and Fluent Bit as a custom app (`truenas/monitoring/`).
 
 Alertmanager in `observability` sends warnings to Pushover at normal priority every 12 h and critical alerts at high priority every 4 h. Its always-firing `Watchdog` alert is a heartbeat: every 5 minutes it posts to Gatus on `gw0` at `https://gw0.kiad.tansanrao.net/api/v1/endpoints/monitoring_alertmanager/external` with a bearer token, over the internet rather than the tunnel. Gatus pages through Pushover when no heartbeat arrives for 15 minutes, which covers Alertmanager, Prometheus, the cluster, the home connection and the NAS being down.
 
@@ -130,5 +142,5 @@ On `gw0`, HAProxy terminates TLS only for `gw0.kiad.tansanrao.net` and `status.t
 
 - One host for the NAS and every VM, and one Kubernetes node.
 - PostgreSQL data lives on single-node `openebs-lvm` volumes. Recovery depends on the Garage backups, so test restores and replicate Garage off-site.
-- The VPS is internet-facing and holds a WireGuard key into HOMELAB. Keep its firewall tight, its packages patched and its services minimal.
+- The VPS is internet-facing and holds a WireGuard key for the EDGE connector. Keep its firewall tight, its packages patched and its services minimal.
 - TLS passthrough keeps certificates in one place but gives the VPS no HTTP-level visibility. Its logs carry client IPs, not hostnames or paths.

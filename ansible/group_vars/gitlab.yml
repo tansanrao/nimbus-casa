@@ -18,7 +18,6 @@ common_extra_services:
   - qemu-guest-agent
 
 gitlab_ipv4: 10.10.40.24
-gitlab_connector_ipv4: 10.10.40.21
 gitlab_runner_ipv4: 10.10.40.25
 
 # Direct ports serve LAN, HOMELAB and runner0 and accept no PROXY header.
@@ -28,9 +27,9 @@ firewall_tcp_allow_rules:
   - port: 22
   - port: 80
   - port: 443
-  - { port: 10022, source: "{{ gitlab_connector_ipv4 }}" }
-  - { port: 10080, source: "{{ gitlab_connector_ipv4 }}" }
-  - { port: 10443, source: "{{ gitlab_connector_ipv4 }}" }
+  - { port: 10022, source: "{{ connector_ipv4 }}" }
+  - { port: 10080, source: "{{ connector_ipv4 }}" }
+  - { port: 10443, source: "{{ connector_ipv4 }}" }
   - { port: 9100, source: "{{ monitoring_prometheus_source }}" }
 firewall_udp_allow_rules: []
 
