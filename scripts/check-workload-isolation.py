@@ -93,16 +93,6 @@ for rule in policies['media-vpn']['gateway']['egress']:
     else:
         assert 'toEndpoints' in rule
 
-# Preserve old Flux inventories; the parent's default patch must not override Orphan.
-parent = one(ROOT / 'kubernetes/flux/cluster/ks.yaml')
-assert parent['spec']['patches'][0]['target']['labelSelector'] == '!isolation.nimbus.casa/legacy-hold'
-for ns in ('media', 'network'):
-    for hold in read(APPS / ns / 'isolation-legacy.yaml'):
-        assert hold['spec']['suspend'] is True
-        assert hold['spec']['prune'] is False
-        assert hold['spec']['deletionPolicy'] == 'Orphan'
-        assert hold['metadata']['labels']['isolation.nimbus.casa/legacy-hold'] == 'true'
-
 for path in ('media-database/postgres/app/media.yaml',):
     spec = one(APPS / path)['spec']
     assert not spec.get('enableSuperuserAccess')
@@ -118,6 +108,7 @@ for ns in ZONES:
     for path in (APPS / ns).rglob('kustomization.yaml'):
         subprocess.run(['kustomize', 'build', str(path.parent)], check=True, stdout=subprocess.DEVNULL)
         builds += 1
+parent = one(ROOT / 'kubernetes/flux/cluster/ks.yaml')
 with tempfile.TemporaryDirectory() as tmp:
     directory = Path(tmp)
     rendered = subprocess.check_output(['kustomize', 'build', str(APPS)], text=True)
@@ -128,6 +119,6 @@ with tempfile.TemporaryDirectory() as tmp:
     patched = subprocess.check_output(['kustomize', 'build', str(directory)], text=True)
     (directory / 'patched.yaml').write_text(patched)
     for obj in read(directory / 'patched.yaml'):
-        if obj.get('metadata', {}).get('labels', {}).get('isolation.nimbus.casa/legacy-hold'):
-            assert obj['spec']['deletionPolicy'] == 'Orphan'
+        if obj['kind'] == 'Kustomization':
+            assert obj['spec']['deletionPolicy'] == 'WaitForTermination'
 print(f'Isolation contracts passed; {builds} affected Kustomizations and root patches built.')

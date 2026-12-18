@@ -9,4 +9,3 @@ resources:
   - ./cloudflare-dns/ks.yaml
   - ./envoy-gateway/ks.yaml
   - ./unifi-dns/ks.yaml
-  - ./isolation-legacy.yaml

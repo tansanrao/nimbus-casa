@@ -43,12 +43,6 @@ A Renovate regex manager updates the VPN sidecar image pinned in the admission p
 - Mealie kept its original PV (see the [OpenEBS runbook](../kubernetes/apps/openebs-system/openebs/README.md)). A VolumeSnapshot from before the move still exists: `default/mealie-namespace-cutover`.
 - The authentik outpost configuration, stored in PostgreSQL, targets the `authentik` namespace. It turns off the LDAP deployment's service-account token and requests `10.10.40.72` through `lbipam.cilium.io/ips`. Keep these settings when restoring authentik. Only the worker keeps outpost-management permissions.
 
-## Legacy holds
-
-Two Kustomizations from before the move are suspended with `prune: false` and `deletionPolicy: Orphan`: `media/kavita` and `network/vpn-gateway`. Their HelmReleases are also suspended, and the workloads are scaled to zero. They keep the old `media/kavita` PVC. The old VPN webhook registration has been removed.
-
-Don't resume them. A second VPN webhook would conflict with `media-vpn`. To retire them, remove them from Git in a reviewed change.
-
 ## Verification
 
 Static, no cluster access:

@@ -15,5 +15,4 @@ resources:
   - ./sonarr/ks.yaml
   - ./sonarr-anime/ks.yaml
   - ./recyclarr/ks.yaml
-  - ./isolation-legacy.yaml
   - ./isolation/ks.yaml

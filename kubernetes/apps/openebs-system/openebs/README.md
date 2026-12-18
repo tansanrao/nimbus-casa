@@ -16,8 +16,6 @@ Talos exposes the node's second NVMe as a raw volume at `/dev/disk/by-partlabel/
 | NFS PVCs (`nfs-mediastore`) | The NAS |
 | `observability/*` (Prometheus, Alertmanager, Grafana, VictoriaLogs) | Nothing. Metrics, logs, silences and UI-edited Grafana settings are lost on a rebuild. |
 
-`media/kavita` is the pre-isolation copy, kept with its suspended legacy Kustomization. Its VolSync source stopped on 2026-10-31.
-
 k8s0 is rebuilt from Git and S3 alone. Each app PVC from `kubernetes/components/volsync` names its `<app>-dst` ReplicationDestination as `dataSourceRef`, so on a new cluster the PVC stays Pending until VolSync restores the latest restic snapshot into it, and the app can't start on an empty volume. On a running cluster the populator only acts when the PVC is created, so nothing overwrites live data.
 
 `scripts/audit-volsync-openebs.sh` lists protected, excluded and unprotected PVCs, sync status, thin pool free space and Released PVs. Prometheus alerts when the VolSync metrics endpoint disappears, a volume is out of sync, or a source has never completed. Nothing alerts on thin pool usage; check `LVMNode` capacity and extend the pool before it fills.
