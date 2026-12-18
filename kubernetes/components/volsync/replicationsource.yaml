@@ -20,6 +20,9 @@ spec:
       - ${VOLSYNC_SNAP_ACCESSMODES:=ReadWriteOnce}
     volumeSnapshotClassName: ${VOLSYNC_SNAPSHOTCLASS:=openebs-lvm-snap}
     moverSecurityContext:
+      runAsNonRoot: true
+      seccompProfile:
+        type: RuntimeDefault
       runAsUser: ${VOLSYNC_PUID:=1001}
       runAsGroup: ${VOLSYNC_PGID:=1001}
       fsGroup: ${VOLSYNC_PGID:=1001}
