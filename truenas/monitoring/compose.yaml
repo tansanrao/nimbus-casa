@@ -7,9 +7,12 @@ services:
     image: quay.io/prometheus/node-exporter:v1.13.1
     network_mode: host
     pid: host
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
     command:
       - --path.rootfs=/host
-      - --web.listen-address=:9100
+      - --web.listen-address=10.10.40.10:9100
       # Skip the app runtime's own datasets and container layers.
       - --collector.filesystem.mount-points-exclude=^/(dev|proc|run/credentials/.+|sys|var/lib/docker/.+|mnt/\.ix-apps)($|/)
     volumes:
@@ -22,13 +25,16 @@ services:
     privileged: true
     user: root
     ports:
-      - "9633:9633"
+      - "10.10.40.10:9633:9633"
     volumes:
       - /dev:/dev:ro
     restart: unless-stopped
 
   fluent-bit:
     image: cr.fluentbit.io/fluent/fluent-bit:5.2.1
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
     command: ["-c", "/fluent-bit/etc/fluent-bit.yaml"]
     environment:
       # paste truenas-password from
