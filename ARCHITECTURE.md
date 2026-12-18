@@ -2,7 +2,7 @@
 
 Nimbus Casa is a single-host homelab. Public traffic enters through a Hetzner VPS and reaches Kubernetes over a WireGuard tunnel to a home connector VM. Cloudflare only serves DNS.
 
-Last updated: 2026-12-16
+Last updated: 2026-12-18
 
 ## Hosts
 
@@ -22,11 +22,16 @@ There is one NAS host, which also runs every VM, so it is the largest single poi
 
 | VLAN | Subnet | Use |
 | --- | --- | --- |
-| MGMT | `10.10.1.0/24` | UniFi and HexOS/TrueNAS admin interfaces |
-| LAN | `10.10.10.0/24` | Trusted user devices |
-| IOT | `10.10.20.0/24` | Smart home devices, minimal egress |
-| HOMELAB | `10.10.40.0/24` | The NAS, application VMs and services |
+| MGMT | `10.10.1.0/24` | UniFi management |
+| CORE | `10.10.10.0/24` | Trusted user devices, Apple TV and HomePods |
+| GUEST | `10.10.20.0/24` | Guest devices in the Hotspot zone |
+| IOT | `10.10.30.0/24` | Reserved for IoT devices |
+| HOMELAB | `10.10.40.0/24` | The NAS and its management interface, application VMs and services |
 | EDGE | `10.10.50.0/24` | VLAN 50 in UniFi's DMZ zone. Only `connector0`, with gateway and DNS `10.10.50.1` |
+
+CORE retains unrestricted access to HOMELAB for SMB and local applications. The 2026-12-18 UniFi review did not verify GUEST isolation.
+
+The cleanup removed both firewall exceptions to the retired Proxmox host (from CORE and `k8s0`) and the UniFi Mullvad network. Kubernetes still uses Mullvad through Gluetun. The IPv6 static route on CORE serves the Thread network.
 
 HOMELAB allocation:
 
@@ -37,7 +42,7 @@ HOMELAB allocation:
 
 Only `connector0` uses `br2`. UniFi routes its traffic to HOMELAB. The VPS has a WireGuard route to the connector peer only. Both relays use Tailscale for administration.
 
-UniFi blocks new connections between EDGE and HOMELAB except for these TCP destinations. Allow return traffic for each rule.
+UniFi blocks new connections between EDGE and HOMELAB except for the destinations and ports below. The services use TCP, but the UniFi policy table showed `Protocol: All` for all five exceptions on 2026-12-18. Allow return traffic for each rule.
 
 | Source | Destination | Ports |
 | --- | --- | --- |
