@@ -119,7 +119,9 @@ Dragonfly in `database` provides the Redis-compatible cache.
 
 Jellyfin and Immich run on the NAS as HexOS apps with the Arc GPU and local accounts, so they keep working while k8s0 is down. Seerr and Jellystat run there too, next to Jellyfin.
 
-HexOS manages Photos restore points. The [Immich backup runbook](docs/immich-backups.md) covers the separate Backrest app, encrypted B2 repository and outstanding recovery checks. HexOS account MFA does not govern direct TrueNAS logins.
+Only `mediastore` and `vm-install-media` allow SMB guests. The `Apps`, `Virtualization Install Media` and `vmdisks` shares are disabled. HexOS keeps `Photos` as a private, read-only SMB share for `tansanrao`. Immich writes directly to the child dataset, independently of SMB. HexOS account MFA does not govern direct TrueNAS logins.
+
+HexOS manages local Photos restore points. The [Immich backup runbook](docs/immich-backups.md) covers dataset permissions, rollback, encrypted B2 backups through Backrest and recovery checks.
 
 ## Configuration layers
 
