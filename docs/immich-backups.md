@@ -52,7 +52,7 @@ Immich writes compressed PostgreSQL dumps into `backups`. The latest dump observ
 
 - [x] Confirm both pre-cutover backups succeeded (`85b4d341` and `ef1bb624`).
 - [x] Restore the December 18 Immich 3.4.3 dump from `ef1bb624`. Restic verification, SHA-256 comparison with the original and gzip validation passed. An isolated PostgreSQL 18 import recovered 64,910 assets and 74 albums with no missing owners.
-- [ ] Verify matching automatic HexOS restore points on both datasets after conversion. The 18:00 UTC pair preceded the cutover.
+- [x] Verify matching automatic HexOS restore points after conversion. Both `tank/Photos` and `tank/Photos/immich` have `@hexos-auto-20261218-1900` in ZFS transaction group `9457931`.
 - [ ] Check the first post-cutover backup (December 19, 03:00 UTC) for unreadable files, originals, profiles and a fresh dump.
 - [ ] Run a full repository check including stored data. Record the result separately from scheduled sample checks.
 - [ ] Compare restored photos and videos with the originals by checksum on the NAS. The owner restored a sample but skipped independent comparison. Keep the production source read-only. The dump and media staging copies remain under Backrest's private cache, separate from the deleted ACL clones.
