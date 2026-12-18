@@ -117,7 +117,11 @@ All clusters run PostgreSQL 18 with one instance. The Barman Cloud plugin archiv
 
 Dragonfly in `database` provides the Redis-compatible cache.
 
-Jellyfin and Immich run on the NAS as HexOS apps with the Arc GPU and local accounts, so they keep working while k8s0 is down. Seerr and Jellystat run there too, next to Jellyfin.
+Jellyfin and Immich run on the NAS as HexOS apps with the Arc GPU and local accounts, so they keep working while k8s0 is down. Jellyfin keeps writable media mounts to save artwork and metadata alongside the files. Seerr and Jellystat have their own storage and no direct media mounts.
+
+The TrueNAS catalog runs Jellystat and Nginx Proxy Manager as root inside their containers. Neither mounts the NAS pools directly. Keep proxy administration separate from the HTTPS listener used by `connector0`. HexOS manages the pools and Docker itself, so treat Deck access as NAS administration. Tailscale uses host networking for infrastructure access.
+
+Garage publishes only its S3 and administration APIs on the HOMELAB address. RPC and static website hosting stay on the container network. See [Garage bindings and verification](docs/sandcrawler-storage.md#garage-service-bindings) and [VolSync recovery](docs/sandcrawler-storage.md#volsync-recovery).
 
 SMB guests can read `mediastore` and `vm-install-media` only. `tansanrao` can write to both, has private read/write access to `backup` and `tansanrao`, and can only read `Photos` over SMB. Immich writes directly to its child dataset. The [Sandcrawler storage runbook](docs/sandcrawler-storage.md) covers the TrueNAS ACLs that enforce these permissions and how to verify them after HexOS changes.
 
