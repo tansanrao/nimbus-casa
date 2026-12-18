@@ -54,3 +54,4 @@ patches:
 controlPlane:
   patches:
     - "@./patches/controller/cluster.yaml"
+    - "@./patches/controller/pod-security.yaml"

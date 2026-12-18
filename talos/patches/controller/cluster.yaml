@@ -14,7 +14,7 @@ extraArgs:
   # https://kubernetes.io/docs/tasks/extend-kubernetes/configure-aggregation-layer/
   enable-aggregator-routing: "true"
 ---
-# Namespaces set their own Pod Security levels; drop Talos's cluster default.
+# Remove the built-in kube-system exemption before applying pod-security.yaml.
 apiVersion: v1alpha1
 kind: KubeAdmissionControlConfig
 name: PodSecurity
