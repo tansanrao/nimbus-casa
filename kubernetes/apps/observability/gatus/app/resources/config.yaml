@@ -108,34 +108,22 @@ endpoints:
     conditions: *app_http_conditions
   - name: observability/alertmanager
     group: private-services
-    url: *internal_gateway_url
-    headers:
-      Host: alertmanager.tansanrao.net
-    client: *private_client
+    url: https://alertmanager.tansanrao.net/
     interval: 1m
     conditions: *app_http_conditions
   - name: observability/grafana
     group: private-services
-    url: *internal_gateway_url
-    headers:
-      Host: grafana.tansanrao.net
-    client: *private_client
+    url: https://grafana.tansanrao.net/
     interval: 1m
     conditions: *app_http_conditions
   - name: observability/prometheus
     group: private-services
-    url: *internal_gateway_url
-    headers:
-      Host: prometheus.tansanrao.net
-    client: *private_client
+    url: https://prometheus.tansanrao.net/
     interval: 1m
     conditions: *app_http_conditions
   - name: observability/victoria-logs
     group: private-services
-    url: *internal_gateway_url
-    headers:
-      Host: logs.tansanrao.net
-    client: *private_client
+    url: https://logs.tansanrao.net/
     interval: 1m
     conditions: *app_http_conditions
 
