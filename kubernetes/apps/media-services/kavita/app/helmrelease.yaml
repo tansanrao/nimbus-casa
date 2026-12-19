@@ -19,7 +19,7 @@ spec:
           app:
             image:
               repository: docker.io/jvmilazz0/kavita
-              tag: 0.9.0.2
+              tag: 0.9.2.0
             env:
               TZ: America/New_York
               TMPDIR: /tmp/kavita
