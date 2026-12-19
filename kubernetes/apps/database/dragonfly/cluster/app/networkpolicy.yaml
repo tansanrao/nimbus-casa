@@ -22,3 +22,12 @@ spec:
       ports:
         - port: 6379
           protocol: TCP
+    - from:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/controller: dragonfly-operator
+              app.kubernetes.io/instance: dragonfly-operator
+              app.kubernetes.io/name: dragonfly-operator
+      ports:
+        - port: 9999
+          protocol: TCP
