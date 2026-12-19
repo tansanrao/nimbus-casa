@@ -9,6 +9,9 @@ spec:
     name: grafana-operator
   interval: 1h
   values:
+    namespaceScope: true
+    rbac:
+      useClusterRole: false
     podSecurityContext:
       seccompProfile:
         type: RuntimeDefault

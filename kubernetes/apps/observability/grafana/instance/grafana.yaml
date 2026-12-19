@@ -27,6 +27,7 @@ spec:
         type: Recreate
       template:
         spec:
+          automountServiceAccountToken: false
           containers:
             - name: grafana
               env:

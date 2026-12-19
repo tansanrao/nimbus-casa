@@ -11,6 +11,9 @@ spec:
     name: victoria-logs
   interval: 1h
   values:
+    serviceAccount:
+      create: true
+      automountToken: false
     server:
       fullnameOverride: victoria-logs
       podSecurityContext:
