@@ -21,6 +21,11 @@ spec:
     controller:
       replicaCount: 1
       volumeSnapshotClasses: []
+      podSecurityContext:
+        seccompProfile:
+          type: RuntimeDefault
+      securityContext:
+        allowPrivilegeEscalation: false
       serviceMonitor:
         create: true
       image:

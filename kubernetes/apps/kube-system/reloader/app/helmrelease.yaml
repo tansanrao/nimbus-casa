@@ -12,6 +12,11 @@ spec:
     fullnameOverride: reloader
     reloader:
       readOnlyRootFileSystem: true
+      deployment:
+        containerSecurityContext:
+          allowPrivilegeEscalation: false
+          capabilities:
+            drop: ["ALL"]
       podMonitor:
         enabled: true
         namespace: "{{ .Release.Namespace }}"

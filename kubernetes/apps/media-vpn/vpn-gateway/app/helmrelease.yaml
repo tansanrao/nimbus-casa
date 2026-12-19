@@ -46,6 +46,13 @@ spec:
             image:
               repository: ghcr.io/angelnu/gateway-admision-controller
               tag: v3.12.0@sha256:6f6ab596afd5fef0ca4648eadfb21cd37ba86fa5afa8b85edcc072976a61fbed
+            securityContext:
+              runAsNonRoot: true
+              allowPrivilegeEscalation: false
+              capabilities:
+                drop: ["ALL"]
+              seccompProfile:
+                type: RuntimeDefault
     persistence:
       dnssec-trust-anchors:
         type: configMap
