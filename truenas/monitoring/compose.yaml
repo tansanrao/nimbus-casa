@@ -31,7 +31,7 @@ services:
     restart: unless-stopped
 
   fluent-bit:
-    image: cr.fluentbit.io/fluent/fluent-bit:5.2.1
+    image: cr.fluentbit.io/fluent/fluent-bit:5.2.2
     read_only: true
     cap_drop: [ALL]
     security_opt: ["no-new-privileges:true"]
