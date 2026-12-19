@@ -24,7 +24,7 @@ spec:
           app:
             image:
               repository: ghcr.io/recyclarr/recyclarr
-              tag: 9.0.0
+              tag: 9.2.0
             env:
               TZ: America/New_York
               # v9 images point the CLI at a long-running server in the container.
