@@ -1,9 +1,16 @@
 ---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: dragonfly
+automountServiceAccountToken: false
+---
 apiVersion: dragonflydb.io/v1alpha1
 kind: Dragonfly
 metadata:
   name: dragonfly
 spec:
+  serviceAccountName: dragonfly
   labels:
     dragonflydb.io/cluster: dragonfly
     role: master
