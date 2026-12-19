@@ -24,6 +24,8 @@ spec:
       runAsNonRoot: true
       runAsUser: 1001
       runAsGroup: 1001
+      seccompProfile:
+        type: RuntimeDefault
     image:
       repository: quay.io/backube/volsync
       tag: 0.17.0@sha256:bbc884d4fa108534260025bf1255a1010ebb6bb8dac9ba4f4a77f437ca7f8fbd

@@ -13,6 +13,9 @@ spec:
   values:
     server:
       fullnameOverride: victoria-logs
+      podSecurityContext:
+        seccompProfile:
+          type: RuntimeDefault
       # Whichever comes first. The volume keeps the 20% headroom VictoriaLogs
       # recommends; above the cap it drops whole days, oldest first.
       retentionPeriod: 7d

@@ -74,6 +74,8 @@ spec:
             runAsUser: 1001
             runAsGroup: 1001
             runAsNonRoot: true
+            seccompProfile:
+              type: RuntimeDefault
           annotations:
             setGateway: "true"
           topologySpreadConstraints:
