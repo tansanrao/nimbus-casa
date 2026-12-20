@@ -9,7 +9,7 @@ metadata:
   name: paradedb
 spec:
   instances: 1
-  imageName: docker.io/paradedb/paradedb:18-v0.28.2@sha256:3cd2cf4d4cabd4744b0eec490b59cf2be8226b78d37416649dac384b27e9b902
+  imageName: docker.io/paradedb/paradedb:18-v0.28.3@sha256:3a42c1fd3a749636aa5b637f917185dc60e634864675d0d7e49a42a59c0452b3
   # The ParadeDB image is based on the Docker Official postgres image.
   postgresUID: 999
   postgresGID: 999
