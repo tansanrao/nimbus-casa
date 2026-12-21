@@ -5,7 +5,7 @@ OpenTofu creates the VMs on Sandcrawler, the HexOS (TrueNAS 25.10) server, with 
 | VM | TrueNAS name | Address | Size |
 | --- | --- | --- | --- |
 | `connector0` | `connector0` | `10.10.50.21/24` | 2 vCPU, 2 GiB RAM, 20 GiB disk |
-| `nexus-kb` | `nexus_kb` | `10.10.40.23/24` | 8 vCPU, 16 GiB RAM, 400 GiB disk |
+| `nexus-kb` | `nexus_kb` | `10.10.40.23/24` | 8 vCPU, 32 GiB RAM, 400 GiB disk |
 | `gitlab0` | `gitlab0` | `10.10.40.24/24` | 12 vCPU, 24 GiB RAM, 40 GiB OS + 300 GiB data disk |
 | `k8s0` | `k8s0` | `10.10.40.40/24` | Talos. 16 vCPU, 64 GiB RAM, 512 GiB system disk + 1 TiB data disk, both on `fast-unsafe` |
 | `runner0` | `runner0` | `10.10.40.25/24` | Talos. 24 vCPU, 36 GiB RAM, 200 GiB disk |

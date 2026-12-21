@@ -43,6 +43,14 @@
     version: "{{ nexus_revision }}"
   register: nexus_source
 
+- name: Allow PostgreSQL extra memory for large mailing list imports
+  ansible.builtin.copy:
+    src: docker-compose.override.yml
+    dest: "{{ nexus_checkout }}/docker-compose.override.yml"
+    owner: root
+    group: root
+    mode: "0644"
+
 - name: Stage private application and maintenance environments
   ansible.builtin.template:
     src: "{{ item.src }}"

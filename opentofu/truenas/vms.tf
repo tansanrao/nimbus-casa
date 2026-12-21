@@ -30,7 +30,7 @@ locals {
       autostart     = true
       running       = true
       vcpus         = 8
-      memory_mib    = 16384
+      memory_mib    = 32768
       disk_gib      = 400
       data_disk_gib = 0
       fast          = false

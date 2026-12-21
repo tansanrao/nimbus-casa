@@ -1,0 +1,4 @@
+services:
+  db:
+    # Temporary until Nexus stops rebuilding thread search documents per message.
+    mem_limit: 26g
