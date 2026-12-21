@@ -158,6 +158,9 @@ spec:
       requestReceivedTimeout: 0s
   tls:
     minVersion: "1.2"
+    # systemd-journal-upload aborts backlog uploads over HTTP/2.
+    alpnProtocols:
+      - http/1.1
 ---
 apiVersion: gateway.envoyproxy.io/v1alpha1
 kind: BackendTrafficPolicy
