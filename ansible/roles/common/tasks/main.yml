@@ -49,6 +49,21 @@
     state: started
   loop: "{{ common_extra_services }}"
 
+# QXL can block PID 1 in qxl_fence_wait during shutdown. Keep the firmware
+# framebuffer for the TrueNAS console and block QXL even in the initramfs.
+- name: Disable the QXL driver on TrueNAS guests
+  tags: qxl
+  ansible.builtin.copy:
+    dest: /etc/default/grub.d/99-disable-qxl.cfg
+    content: |
+      GRUB_CMDLINE_LINUX="${GRUB_CMDLINE_LINUX} module_blacklist=qxl"
+    owner: root
+    group: root
+    mode: "0644"
+    validate: /bin/sh -n %s
+  when: group_names | intersect(['connector', 'nexus_kb', 'gitlab']) | length > 0
+  notify: Update GRUB
+
 - name: Configure unattended upgrades schedule
   ansible.builtin.template:
     src: 20auto-upgrades.j2
